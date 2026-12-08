@@ -9,7 +9,7 @@ queue45.updateFromStorage();
 // Global vars
 var servers = [];
 var serversInfo = [];
-const manifest = chrome.runtime.getManifest();  // Get the manifest.json for this extention
+const manifest = browser.runtime.getManifest();  // Get the manifest.json for this extention
 let messageJSON = null; // Plaseholder for showJSON info
 
 //#region Event Listners and handlers
@@ -19,8 +19,8 @@ const validRequests = ['getPlexCookie', 'setGlobalVars', 'sharedServers', 'enque
 const returnVal = ['sharedServers', 'getPlexCookie', 'getQueue', 'getOptions'];   //Requests where we want to return something from
 
 // Message listner
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (sender.id === chrome.runtime.id && validRequests.includes(request.event)){  // Only accept if it came from us and is a valid request
+browser.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (sender.id === browser.runtime.id && validRequests.includes(request.event)){  // Only accept if it came from us and is a valid request
         handleListener(request).then(sendResponse);
         if (returnVal.includes(request.event)){
             return true; // return true to indicate you want to send a response asynchronously
@@ -29,7 +29,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 });
 
 // URL Update listner
-chrome.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
+browser.tabs.onUpdated.addListener(function(tabId, changeInfo, tab) {
     if (changeInfo.url) {
       // Check if it came from app.plex.tv and on a detail page
       if (changeInfo.url.startsWith("https://app.plex.tv/desktop/#!/server/") && changeInfo.url.indexOf("details?key=")>0){
@@ -112,7 +112,7 @@ async function jsonPageReady() {  // send info to the showJSON tab
 }
 
 async function showJSON(prefs) {    // Open the showJSON page in a new tab
-    let tabID = (await chrome.tabs.create({ url: chrome.runtime.getURL("screens/json/json.html") })).id;
+    let tabID = (await browser.tabs.create({ url: browser.runtime.getURL("screens/json/json.html") })).id;
     messageJSON = { tabID: tabID, event: 'updateJSONPage', prefs: prefs};
 }
 
@@ -126,7 +126,7 @@ async function getMedia(prefs){
     if (prefs["tab"]["url"].indexOf("key=%2Flibrary%2Fmetadata%2F") > 0){    //Only react when watching a media
         if (servers.includes(getIDFromURL(prefs["changeInfo"]["url"]))){    //Only react if this is a shared server
             const message = {"event": "gotMedia", "url": prefs["changeInfo"]["url"]};
-            chrome.tabs.sendMessage(prefs["tabId"], message);
+            browser.tabs.sendMessage(prefs["tabId"], message);
         }
     }
 }
@@ -135,8 +135,8 @@ async function getMedia(prefs){
 async function getPlexCookie(prefs){
     return new Promise((resolve, reject) => {
         let result = null;
-        chrome.cookies.get({ url: prefs.url, name: prefs.name}, cookie => {
-            if (!chrome.runtime.lastError) {
+        browser.cookies.get({ url: prefs.url, name: prefs.name}, cookie => {
+            if (!browser.runtime.lastError) {
                 // Return the token
                 resolve(JSON.parse(decodeURIComponent(cookie['value'])));
             } else {

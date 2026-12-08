@@ -9,7 +9,7 @@ var header = {};
 var mediaType;
 var SharedServers = {}; // Shared servers
 var pageType;
-const manifest = chrome.runtime.getManifest();  // Get the manifest info
+const manifest = browser.runtime.getManifest();  // Get the manifest info
 let elTitle, mediaName, mediaDir = null;
 
 
@@ -18,8 +18,8 @@ let elTitle, mediaName, mediaDir = null;
 // Requests allowed
 const validRequests = ['gotMedia'];
 // Message listner
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (sender.id === chrome.runtime.id && validRequests.includes(request.event)){  // Only accept if it came from us and is a valid request
+browser.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (sender.id === browser.runtime.id && validRequests.includes(request.event)){  // Only accept if it came from us and is a valid request
         handleListener(request).then(sendResponse);
         return true; // return true to indicate you want to send a response asynchronously
     } else {
@@ -122,7 +122,7 @@ async function getIconsDiv(){   // Function to create and return a div containin
 
 async function getdownImg() {   // Function to create and return the down arrow image element
     const img = document.createElement("img");
-    img.src = await chrome.runtime.getURL("assets/down-arrow.png");
+    img.src = await browser.runtime.getURL("assets/down-arrow.png");
     img.alt = "Down Arrow";
     img.style.width = "20px";
     img.title = "Download";
@@ -133,7 +133,7 @@ async function getdownImg() {   // Function to create and return the down arrow 
 
 async function getJSONImg() {   // Function to create and return the JSON image element
     const img = document.createElement("img");
-    img.src = chrome.runtime.getURL("assets/json.png");
+    img.src = browser.runtime.getURL("assets/json.png");
     img.alt = "JSON";
     img.style.width = "20px";
     img.title = "View JSON";
@@ -156,7 +156,7 @@ async function getXMLImg() {   // Function to create and return the XML image el
     aXML.href = urlXML;
     aXML.target = "_blank";
     const img = document.createElement("img");
-    img.src = chrome.runtime.getURL("assets/xml.png");
+    img.src = browser.runtime.getURL("assets/xml.png");
     img.alt = "XML";
     img.style.width = "20px";
     img.title = "View XML";
@@ -174,7 +174,6 @@ async function getSharedServers(){
     let myHeader = JSON.parse(JSON.stringify(header));
     myHeader["X-Plex-Token"] = user["authentication_token"];
     const prefs = {"header": myHeader};
-    //chrome.runtime.sendMessage({ event: 'getPlexSharedServers', prefs: prefs });
     let url = "https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1";
     // Get the shared servers
     let result = {};
@@ -231,7 +230,7 @@ async function getAddressAndInfo(srvInfo, myHeader){
             }
         }
     }
-    chrome.runtime.sendMessage({ event: 'sharedServers', prefs: SharedServers});
+    browser.runtime.sendMessage({ event: 'sharedServers', prefs: SharedServers});
 }
 
 // Fetch with a default timeout with a default of 8000 millisec
@@ -277,7 +276,7 @@ function getMediaResolution(objJSON){   // Returns the resolution of the media, 
 async function fetchMediaInfo(srvAddress, key) {   // Fetch media for modal selector
     showSpinner();  // Show loading spinner
     // Avoid getting too much info from the PMS
-    const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,ratingKey,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,parentKey,titleSort,contentRating,audienceRating,thumb,parentThumb,grandparentThumb,art,grandparentArt,lastViewedAt,grandparentTheme,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,videoCodec,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1';
+    const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,ratingKey,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,parentKey,titleSort,contentRating,audienceRating,thumb,grandparentThumb,art,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,videoCodec,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1';
     const url = `${srvAddress}/library/metadata/${key}?checkFiles=1&${additionalParam}`;
     const srvID = getIDFromURL(document.URL);
     // Start by getting the media info
@@ -285,7 +284,7 @@ async function fetchMediaInfo(srvAddress, key) {   // Fetch media for modal sele
     const type = await getMediaType(jsonResponse);
     const libPath = await getSectionPath(srvAddress, jsonResponse['MediaContainer']["librarySectionID"], srvID);
     let items = new fileItem();
-    const result = await items.add(jsonResponse, libPath, type, srvAddress)
+    const result = await items.add(jsonResponse, libPath, type, srvAddress, srvID)
     hideSpinner();
     return result;
 }
@@ -481,7 +480,7 @@ async function downloadItems(files){
         for (let i = 0; i < itemsDwn.length; i++){
             arrItemsDwn.push(files[itemsDwn[i]]);
         }
-        await chrome.runtime.sendMessage({ event: 'enqueue', prefs: arrItemsDwn});
+        await browser.runtime.sendMessage({ event: 'enqueue', prefs: arrItemsDwn});
     } else {
         alert("Nothing selected for download")
     }
@@ -498,7 +497,7 @@ async function download(srvAddress, key){
 async function setGlobalVars() {
     const prefs = {"servers": Object.keys(SharedServers)};
     return new Promise((resolve, reject) => {
-        chrome.runtime.sendMessage({ event: 'setGlobalVars', prefs: prefs }, senderResponse => {
+        browser.runtime.sendMessage({ event: 'setGlobalVars', prefs: prefs }, senderResponse => {
             if (senderResponse){
                 resolve(senderResponse);
             } else {
@@ -512,7 +511,7 @@ async function setGlobalVars() {
 async function getPlexCookie(domain, name, callback) {
     const prefs = {"url": domain, "name": name};
     return new Promise((resolve, reject) => {
-        chrome.runtime.sendMessage({ event: 'getPlexCookie', prefs: prefs }, senderResponse => {
+        browser.runtime.sendMessage({ event: 'getPlexCookie', prefs: prefs }, senderResponse => {
             if (senderResponse){
                 resolve(senderResponse);
             } else {
@@ -532,20 +531,20 @@ async function setHeader(){
             header["X-Plex-Client-Identifier"] = await getStoredKey("cID");
         } catch {   // Not found, so we need to set one
             let cID = `${(user["thumb"]).split("=")[1]}${user["uuid"]}`;
-            await chrome.storage.local.set(    // Store the new cID
+            await browser.storage.local.set(    // Store the new cID
                 { cID: cID }
             );
             header["X-Plex-Client-Identifier"] = cID;
         }
     }
-    chrome.storage.local.set({header: header})
+    browser.storage.local.set({header: header})
     return header;
 }
 
 // Get stored value from synced storage
 const getStoredKey = async (key) => {
     return new Promise((resolve, reject) => {
-      chrome.storage.local.get([key], function (result) {
+      browser.storage.local.get([key], function (result) {
         if (result[key] === undefined) {
             reject(false);
         } else {
@@ -558,7 +557,6 @@ const getStoredKey = async (key) => {
 async function checkForUpdate() {   // Check if a newer version is avail on github
     const urlGithub = 'https://api.github.com/repos/UKDTOM/xml4plex/releases/latest';
     const gitRepo = 'https://github.com/ukdtom/xml4plex';
-
     let gitVer = null
     await fetch(urlGithub)
         .then(function(response) { return response.json(); })
@@ -566,11 +564,13 @@ async function checkForUpdate() {   // Check if a newer version is avail on gith
             // use the json
             gitVer = json['tag_name'];
         });
-    const gitNum = Number(gitVer.replace(/\D/g,''));    // Stripped everything besides numbers, and converted into a number
-    const maniNum = Number(manifest.version.replace(/\D/g,''));
-    if (gitNum > maniNum) {
-        const alertMsg = `You are running version v${manifest.version} of "${manifest.name}", \nbut version ${gitVer} is ready for download on: \n${gitRepo}`;
-        alert(alertMsg);
+    if (gitVer) {
+        const gitNum = Number(gitVer.replace(/\D/g,''));    // Stripped everything besides numbers, and converted into a number
+        const maniNum = Number(manifest.version.replace(/\D/g,''));
+        if (gitNum > maniNum) {
+            const alertMsg = `You are running version v${manifest.version} of "${manifest.name}", \nbut version ${gitVer} is ready for download on: \n${gitRepo}`;
+            alert(alertMsg);
+        }
     }
 }
 

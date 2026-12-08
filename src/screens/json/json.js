@@ -18,5 +18,5 @@ async function openJSONTab(srvID, key) {
     const prefs = {};
     prefs['url'] = urlJSON;
     prefs['data'] = resJSON;
-    chrome.runtime.sendMessage({ event: 'showJSON', prefs: JSON.parse(JSON.stringify(prefs))}).catch(() => {});
+    browser.runtime.sendMessage({ event: 'showJSON', prefs: JSON.parse(JSON.stringify(prefs))}).catch(() => {});
 }

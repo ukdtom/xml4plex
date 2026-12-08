@@ -10,8 +10,8 @@ const validRequests = ['getObjectURL'];
 const returnVal = ['getObjectURL'];   //Requests where we want to return something from
 
 // Message listner
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (sender.id === chrome.runtime.id && validRequests.includes(request.event)){  // Only accept if it came from us and is a valid request
+browser.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (sender.id === browser.runtime.id && validRequests.includes(request.event)){  // Only accept if it came from us and is a valid request
         handleListener(request).then(sendResponse);
         if (returnVal.includes(request.event)){
             return true; // return true to indicate you want to send a response asynchronously

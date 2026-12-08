@@ -10,7 +10,7 @@ import { decryptValue } from '../shared/crypto.js';
 
 let active, activeID = null;    // Sadly needed due to a race condition when downloading subs
 let creating; // A global promise to avoid concurrency issues
-const keepAlive = setInterval(chrome.runtime.getPlatformInfo, 25 * 1000);   // Never let backend sleep
+const keepAlive = setInterval(browser.runtime.getPlatformInfo, 25 * 1000);   // Never let backend sleep
 
 //#region Exported class
 
@@ -122,7 +122,7 @@ export class queue4 {
             filename: fileName,
             url: url
         };
-        try {await chrome.downloads.download(prefs); } catch {}; // Download the subtitle
+        try {await browser.downloads.download(prefs); } catch {}; // Download the subtitle
         try {await browser.offscreen.closeDocument(); } catch {}; // Close the offscreen document again
     }
 
@@ -178,7 +178,7 @@ export class queue4 {
                     } else {    // Media download
                         this.activeID = rec['id'];
                         activeID = this.activeID;
-                        this.active = await chrome.downloads.download(prefs);   // Start the download of a media
+                        this.active = await browser.downloads.download(prefs);   // Start the download of a media
                         active = this.active;
                         await this.#saveQueue();  // Update storage with the download ID
                         // Prevent serviceworker to go into idle mode
@@ -222,7 +222,7 @@ export class queue4 {
     // Save the queue to extention.storage.local
     async #saveQueue() {
         await browser.storage.local.set({ queue4: this });
-        chrome.runtime.sendMessage({ event: 'update', prefs: this}).catch(() => {});
+        browser.runtime.sendMessage({ event: 'update', prefs: this}).catch(() => {});
     }
 
 
