@@ -5,7 +5,7 @@
 "use strict";
 
 const prefix = 'ss_elem_';  // Id prefix, that matches the listbox
-const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,parentKey,titleSort,contentRating,audienceRating,thumb,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1';
+const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,parentKey,titleSort,contentRating,audienceRating,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1';
 const normalizePath = path => path.replace(/[\\/]+/g, '/'); // Normalize a filename with path
 const filePath = file => file.slice(0, file.lastIndexOf('/'));  // Returns a filepath to a file
 let fileName = null;
@@ -40,16 +40,15 @@ class fileItem {
                 result = await this.#getItems(response, type, libPath, srvAddress, srvID);
                 break;
             case 'show':
-                //return await this.#addShow(response, libPath, srvAddress);
                 result = await this.#getItems(response, type, libPath, srvAddress, srvID);
                 break;
             case 'season':
                 result = await this.#getItems(response, type, libPath, srvAddress, srvID);
-                // ********** TODO ********** Season has a null poster path
                 break;
             case 'album':
                 //console.log("Ged 1 addItem", await this.#getItems(response, type, libPath, srvAddress, srvID));
-                result = await this.#addAlbum(response, libPath, srvAddress);
+                result = await this.#getItems(response, type, libPath, srvAddress, srvID);
+                //result = await this.#addAlbum(response, libPath, srvAddress);
 
                 break;
             default:
@@ -229,8 +228,7 @@ class fileItem {
                     // We need the season poster
                     const seasonPoster = {};
                     seasonPoster['alt'] = 'season';
-                    seasonPoster['type'] = 'seasonPoster'
-                    console.log("Ged 66 metadata", metadata)
+                    seasonPoster['type'] = 'seasonPoster';
                     seasonPoster['url'] = metadata.parentThumb;
                     images.push(seasonPoster);
                     const theme = {};
@@ -238,6 +236,19 @@ class fileItem {
                     theme['alt'] = `${item.showTitle} (theme)`;
                     theme['url'] = metadata.grandparentTheme;
                     themes.push(theme);
+                case 'track':
+                    item.albumTitle = metadata.parentTitle;
+                    item.artist = metadata.grandparentTitle;
+                    item.trackNo = metadata.index;
+                    item.key = metadata.key;
+                    item.displayTitle = `${item.artist} - ${item.albumTitle} - ${item.title} (${item.type})`;
+                    const img = {};
+                    img['alt'] = 'album';
+                    img['type'] = 'coverPoster';
+                    img['url'] = metadata.thumb;
+                    images.push(img);
+                    console.log("Ged 11 img, metadata", img, metadata)
+                    result.push(item);
                 case 'movie':
                     for (let idxMedia = 0; idxMedia < metadata.Media.length; idxMedia++) {  // Walk the medias
                         const media = metadata.Media[idxMedia];
@@ -245,55 +256,67 @@ class fileItem {
                         if (media.hasOwnProperty('videoResolution')) {
                             item.resolution = media.videoResolution;
                             item.videoCodec = media.videoCodec;
-                            if (media.hasOwnProperty('Part')){
-                                for (let idxParts = 0; idxParts < media.Part.length; idxParts++) {  // Walk the parts
-                                    const part = media.Part[idxParts];
-                                    if (!part.accessible) { // Item can not be reached
-                                        continue;
-                                    }
-                                    // filename
-                                    item.fileName = this.#getFileName(part.file, libPath);
-                                    fileName = item.fileName;
-                                    if (!path) { // Set path for images and extras
-                                        path = this.#getPath(item.fileName);
-                                    }
-                                    if (!lastPath) {
-                                        lastPath = path;
-                                    }
-                                    if (part.hasOwnProperty('Stream')) {    // We got streams
-                                        let title = null;
-                                        for (let idxStream=0; idxStream < part.Stream.length; idxStream++) {
-                                            const stream = part.Stream[idxStream];
-                                            switch (stream.streamType) {
-                                                case 1: // Media
-                                                    item.key = part.key;
-                                                    item.id = `${prefix}${await this.#hashString(item.fileName)}`;
+                        }
+                        if (media.hasOwnProperty('Part')){
+                            for (let idxParts = 0; idxParts < media.Part.length; idxParts++) {  // Walk the parts
+                                const part = media.Part[idxParts];
+                                if (!part.accessible) { // Item can not be reached
+                                    continue;
+                                }
+                                // filename
+                                item.fileName = this.#getFileName(part.file, libPath);
+                                fileName = item.fileName;
+                                item.id = `${prefix}${await this.#hashString(item.fileName)}`;
+                                if (!path) { // Set path for images and extras
+                                    path = this.#getPath(item.fileName);
+                                }
+                                if (!lastPath) {
+                                    lastPath = path;
+                                }
+                                if (part.hasOwnProperty('Stream')) {    // We got streams
+                                    let title = null;
+                                    for (let idxStream=0; idxStream < part.Stream.length; idxStream++) {
+                                        const stream = part.Stream[idxStream];
+                                        switch (stream.streamType) {
+                                            case 1: // Media
+                                                item.key = part.key;
+                                                //item.id = `${prefix}${await this.#hashString(item.fileName)}`;
+                                                const newItem = JSON.parse(JSON.stringify(item));
+                                                if (newItem.se) {   // We have an episode
+                                                    title = `${newItem.showTitle} ${stream.extendedDisplayTitle} -${newItem.se}-`;
+                                                } else {    // We have a movie
+                                                    title = `${item.title} ${stream.extendedDisplayTitle}`;
+                                                }
+                                                newItem.displayTitle = `${title} (${item.type})`;
+                                                if (newItem.key) { // We found a key for the item, so it's okay to add
+                                                    result.push(newItem);
+                                                }
+                                                break;
+                                            case 3: // Subtitle
+                                                if (stream.hasOwnProperty('key')) { // We found an external subtitle
                                                     const newItem = JSON.parse(JSON.stringify(item));
-                                                    if (newItem.se) {   // We have an episode
-                                                        title = `${newItem.showTitle} ${stream.extendedDisplayTitle} -${newItem.se}-`;
-                                                    } else {    // We have a movie
-                                                        title = `${item.title} ${stream.extendedDisplayTitle}`;
-                                                    }
-                                                    newItem.displayTitle = `${title} (${item.type})`;
-                                                    if (newItem.key) { // We found a key for the item, so it's okay to add
-                                                        result.push(newItem);
-                                                    }
+                                                    newItem.type = 'subtitle';
+                                                    newItem.displayTitle = `${title} ${stream.displayTitle} (subtitle)`
+                                                    newItem.key = stream.key;
+                                                    newItem.languageTag = stream.languageTag;
+                                                    // File
+                                                    newItem.fileName = normalizePath(`${newItem.fileName.replace(/\.[^/.]+$/, "")}.${stream.languageTag}.${stream.format}`);
+                                                    newItem.id = `${prefix}${await this.#hashString(newItem.fileName)}`;
+                                                    result.push(newItem);
                                                     break;
-                                                case 3: // Subtitle
-                                                    if (stream.hasOwnProperty('key')) { // We found an external subtitle
-                                                        const newItem = JSON.parse(JSON.stringify(item));
-                                                        newItem.type = 'subtitle';
-                                                        newItem.displayTitle = `${title} ${stream.displayTitle} (subtitle)`
-                                                        newItem.key = stream.key;
-                                                        newItem.languageTag = stream.languageTag;
-                                                        // File
-                                                        newItem.fileName = normalizePath(`${newItem.fileName.replace(/\.[^/.]+$/, "")}.${stream.languageTag}.${stream.format}`);
-                                                        newItem.id = `${prefix}${await this.#hashString(newItem.fileName)}`;
-                                                        result.push(newItem);
-                                                        break;
-                                                    }
-                                                    break;
-                                            }
+                                                }
+                                                break;
+                                            case 4: // Lyrics
+                                                if (stream.provider === 'com.plexapp.agents.lyricfind') {   // We found an external lyric
+                                                    const newLyric = JSON.parse(JSON.stringify(item));
+                                                    newLyric.type = 'lyric';
+                                                    newLyric.key = stream.key;
+                                                    newLyric.fileName = `${await this.#getFileNameWithoutExt(newLyric.fileName)}.${stream.format}`;
+                                                    newLyric.displayTitle = `${newLyric.artist} - ${newLyric.albumTitle} - ${newLyric.title} - ${stream.extendedDisplayTitle} (${newLyric.type})`;
+                                                    newLyric.id = `${prefix}${await this.#hashString(newLyric.fileName)}`;
+                                                    result.push(newLyric);
+                                                }
+                                            break;
                                         }
                                     }
                                 }
@@ -334,14 +357,41 @@ class fileItem {
                         }
                     }
                     break;
+                case 'album':
+                    for (let idxMetadata=0; idxMetadata < response.MediaContainer.Metadata.length; idxMetadata++) {
+                        const metadata = response.MediaContainer.Metadata[idxMetadata];
+                        const childUrl = `${srvAddress}${metadata.key}?${additionalParam}`;
+                        console.log("Ged 13-3 tracksUrl", childUrl)
+                        const tracks = await fetchUrl(childUrl, srvID);
+                        console.log("Ged 13-5 tracks", tracks)
+                        for (let idxTrack=0; idxTrack < tracks.MediaContainer.Metadata.length; idxTrack++) {
+                            const trackAlbum = tracks.MediaContainer.Metadata[idxTrack];
+                            const trackURL = `${srvAddress}${trackAlbum.key}?checkFiles=1&${additionalParam}`;
+                            const trackResp = await fetchUrl(trackURL, srvID);
+                            console.log("Ged 13-7 track", trackResp)
+                            const track = await this.#getItems(trackResp, 'track', libPath, srvAddress, srvID);
+                            console.log("Ged 97 path, length, tracks", path, track.length, track)
+                            result = result.concat(track);
+                            if (!path) {
+                                if (track.length > 0) {
+                                    console.log("Ged 97-3 fileName", track[0].fileName)
+                                    path = this.#getRootFolder(track[0].fileName);
+                                }
+                            }
+                        }
+                    }
+                    break;
+                case 'trackold':
+                    console.log("Ged 29 track response, type, libPath, srvAddress, srvID", response, type, libPath, srvAddress, srvID)
                 default:
                     console.log("Ged 22 type, response", item.type, response)
             }
             if (extras.length > 0) {
                 result = result.concat(await this.#addExtras(extras, libPath, title, srvID));
             }
-            console.log("Ged 88 images, path, srvID, type, item.type", images, path, srvID, type, item.type)
-            const imgTypes = ['movie', 'episode']
+            console.log("Ged 88 images, path, srvID, type, item", images, path, srvID, type, item)
+            console.log("Ged 88-2 lastPath", lastPath)
+            const imgTypes = ['movie', 'episode', 'album', 'track'];
             if (images.length > 0 && imgTypes.includes(type)) {
                 if (type === 'episode') {
                     type = metadata.parentTitle;
@@ -355,9 +405,8 @@ class fileItem {
         return result;
     }
 
-    async #addTheme(themes, path, itemSrc) {
+    async #addTheme(themes, path, itemSrc) {    // Add a theme song
         let result = [];
-        console.log(" ged 99 themes, path, itemSrc", themes, path, itemSrc)
         const themeSongs = this.#makeArrayUnique(themes);
         for (let idx=0; idx < themeSongs.length; idx++) {
             const item = new fileItem();
@@ -373,8 +422,6 @@ class fileItem {
         }
         return result;
     }
-
-
 
     #getFileName(fileName, libPath) {    // Returns the fileName
         let result = null;
@@ -419,6 +466,7 @@ class fileItem {
     }
 
     async #addPosters4(images, path, itemSrc) {
+        console.log("Ged 17-3 path", path)
         if (!path) {   // No path found
             return [];
         }
@@ -438,12 +486,33 @@ class fileItem {
                     item.title = `Poster "${itemSrc.showTitle}" -${itemSrc.se}- (episode)`;
                     break;
                 case 'coverPoster':
-                    item.fileName = `${await this.#getRootFolder(itemSrc.fileName)}/poster.jpg`;
-                    item.title = isMovie ? `Poster "${itemSrc.title}" (movie)` : `Poster "${itemSrc.showTitle}" (show)`;
+                    //item.fileName = `${await this.#getRootFolder(itemSrc.fileName)}/poster.jpg`;
+                    //item.title = isMovie ? `Poster "${itemSrc.title}" (movie)` : `Poster "${itemSrc.showTitle}" (show)`;
+                    switch (itemSrc.type) {
+                        case 'track':
+                            item.title = `Poster - ${itemSrc.title} - (album)`;
+                            item.fileName = `${this.#getPath(itemSrc.fileName)}/poster.jpg`;
+                            break;
+                        case 'album':
+                            item.title = `Poster - ${itemSrc.title} - (artist)`;
+                            item.fileName = `${path}/poster.jpg`;
+                            break;
+                    }
                     break;
                 case 'background':
-                    item.fileName = `${await this.#getRootFolder(itemSrc.fileName)}/background.jpg`
-                    item.title = isMovie ? `Poster Background "${itemSrc.title}" (movie)` : `Poster Background "${itemSrc.showTitle}" (show)`;
+                    //item.fileName = `${await this.#getRootFolder(itemSrc.fileName)}/background.jpg`
+                    //item.title = isMovie ? `Poster Background "${itemSrc.title}" (movie)` : `Poster Background "${itemSrc.showTitle}" (show)`;
+                    switch (itemSrc.type) {
+                        case 'track':
+                            item.title = `Poster Background - ${itemSrc.title} - (album)`;
+                            item.fileName = `${this.#getPath(itemSrc.fileName)}/background.jpg`;
+                            break;
+                        case 'album':
+                            item.title = `Poster Background - ${itemSrc.title} - (artist)`;
+                            item.fileName = `${path}/background.jpg`;
+                            break;
+
+                    }
                     break;
                 case 'clearLogo':
                     item.fileName = `${await this.#getRootFolder(itemSrc.fileName)}/clearLogo.jpg`
