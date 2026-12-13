@@ -12,21 +12,21 @@
         <h1>Option page for xml4Plex</h1>
         <div class="options">
             <div class="resolution">
-                <label for="resolution">Choose a resolution to autoselect if present:</label>
+                <label for="resolution">Choose a resolution to autoselect if present (Preferred):</label>
                 <select name="resolution" id="resolution">
                     <option value="720">720p</option>
                     <option value="1080">1080p</option>
                     <option value="4k">4K</option>
                 </select>
                 <br>
-                <label for="resolutionMax">Choose the maximum resolution to download if we can not autoselect:</label>
+                <label for="resolutionMax">Choose the maximum resolution to select if preferred is not available:</label>
                 <select name="resolutionMax" id="resolutionMax">
                     <option value="720">720p</option>
                     <option value="1080">1080p</option>
                     <option value="4k">4K</option>
                 </select>
                 <br>
-                <label for="resolutionMin">Choose the minimum resolution to download if we can not autoselect:</label>
+                <label for="resolutionMin">Choose the minimum resolution to select if preferred nor maximum is not available:</label>
                 <select name="resolutionMin" id="resolutionMin">
                     <option value="720">720p</option>
                     <option value="1080">1080p</option>
@@ -50,6 +50,46 @@
                     name="lyrics"
                 />
                 <label for="lyrics">Include lyrics for Audio tracks if present</label>
+                <input
+                    type="checkbox"
+                    id="lyricsSel"
+                    name="lyricsSel"
+                />
+                <label for="lyricsSel">Autoselect lyrics for Audio tracks if present</label>
+            </div>
+            <br>
+            <hr>
+            <br>
+            <div class="posters">
+                <input
+                    type="checkbox"
+                    id="poster"
+                    name="poster"
+                />
+                <label for="poster">Include posters if present</label>
+                <input
+                    type="checkbox"
+                    id="posterSel"
+                    name="posterSel"
+                />
+                <label for="posterSel">Autoselect posters if present</label>
+            </div>
+            <br>
+            <hr>
+            <br>
+            <div class="extras">
+                <input
+                    type="checkbox"
+                    id="extras"
+                    name="extras"
+                />
+                <label for="extras">Include extras if present</label>
+                <input
+                    type="checkbox"
+                    id="extrasSel"
+                    name="extrasSel"
+                />
+                <label for="extrasSel">Autoselect extras if present</label>
             </div>
         </div>
         <div class="footer">

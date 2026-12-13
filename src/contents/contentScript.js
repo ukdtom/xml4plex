@@ -346,17 +346,29 @@ function fileSelectModalClose(){
 // Create a modal file selector for downloads
 async function createFileSelect(files){
     const options = (await browser.storage.local.get("options"))["options"] || null;   // Get options to autoselct
-    let selectSubs, selectRes, selectResMax, selectResMin
+    let selectSubs, selectRes, selectResMax, selectResMin, selectLyrics, selectLyricsSel, selectPoster, selectPosterSel, selectExtras, selectExtrasSel;
     if (options) {
         selectSubs = options.selectSubs;
         selectRes = options.selectRes;
         selectResMax = options.selectResMax;
         selectResMin = options.selectResMin;
+        selectLyrics = options.lyrics;
+        selectLyricsSel = options.lyricsSel;
+        selectPoster = options.poster;
+        selectPosterSel = options.posterSel;
+        selectExtras = options.extras;
+        selectExtrasSel = options.extrasSel;
     } else {
         selectRes = 0;
         selectResMax = 0;
         selectResMin = 1000000;
         selectSubs = [];
+        selectLyrics = false;
+        selectLyricsSel = false;
+        selectPoster = false;
+        selectPosterSel = false;
+        selectExtras = false;
+        selectExtrasSel = false;
     }
     // Main div
     let fileSelectModal = document.createElement("div");
@@ -421,19 +433,38 @@ async function createFileSelect(files){
         let itemCBLbl = document.createElement("label");
         itemCBLbl.setAttribute("for", files[idx]['id']);
         itemCBLbl.innerText = files[idx]['displayTitle'];
-        if (files[idx]['languageTag']) { // We have a subtitle, so let's check if it should be pre-selected
-            if (selectSubs.includes(files[idx]['languageTag'])) {
-                itemCB.checked = true;
-            }
-        } else { // We have a video
-            const resolution = files[idx]['resolution'];
-            if (resolution === selectRes) { // Got the preferred resolution
-                itemCB.checked = true;
-            } else if (resolution === selectResMax) {
-                itemCB.checked = true;
-            } else if (resolution === selectResMin) {
-                itemCB.checked = true;
-            }
+        console.log("Ged 21-1: ", files[idx]);
+        // Auto Select based on options
+        switch (files[idx]['type']) {
+            case "subtitle":
+                if (selectSubs.includes(files[idx]['languageTag'])) {
+                    itemCB.checked = true;
+                }
+                break;
+            case "lyrics":
+                if (selectLyricsSel) {
+                    itemCB.checked = true;
+                }
+                break;
+            case "poster":
+                if (selectPosterSel) {
+                    itemCB.checked = true;
+                }
+                break;
+            case "extra":
+                if (selectExtrasSel) {
+                    itemCB.checked = true;
+                }
+                break;
+            case 'episode':
+            case 'movie':
+                const resolution = files[idx]['resolution'];
+                if (resolution === selectRes || resolution === selectResMax || resolution === selectResMin) {
+                    itemCB.checked = true;
+                }
+                break;
+            default:
+                break;
         }
         item.appendChild(itemCBLbl);
         fileSelectModalBodyMedia.appendChild(item);
