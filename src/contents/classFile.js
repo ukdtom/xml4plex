@@ -6,7 +6,7 @@
 
 
 const prefix = 'ss_elem_';  // Id prefix, that matches the listbox
-const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,titleSort,contentRating,audienceRating,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1';
+const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,titleSort,contentRating,audienceRating,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1&includeChildren=1';
 const normalizePath = path => path.replace(/[\\/]+/g, '/'); // Normalize a filename with path
 const filePath = file => file.slice(0, file.lastIndexOf('/'));  // Returns a filepath to a file
 let options = null; // Store the options so we don't need to fetch them multiple times
@@ -87,12 +87,10 @@ class fileItem {
                 result = result.concat(await this.#addPosters5({posters: images, libPath: path, itemSrc: artist, srvID: srvID}));
             }
             // So time to find albums for this artist
-            const url = `${srvAddress}${this.#getValue(metadata.key)}?${additionalParam}`;
-            const children = await fetchUrl(url, srvID);
-            for (let idxChild=0; idxChild < children.MediaContainer.Metadata.length; idxChild++) {
-                const child = children.MediaContainer.Metadata[idxChild];
-                const urlAlbum = `${srvAddress}/library/metadata/${child.ratingKey}?${additionalParam}`;
-                const album = await fetchUrl(urlAlbum, srvID);
+            for (let idxChild=0; idxChild < metadata.Children.Metadata.length; idxChild++){
+                const child = metadata.Children.Metadata[idxChild];
+                const url = `${srvAddress}${child.key.slice(0, -9)}?${additionalParam}`;
+                const album = await fetchUrl(url, srvID);
                 result = result.concat( await this.#getAlbum( { response: album, libPath: libPath, srvAddress: srvAddress, srvID: srvID}));
             }
         }
