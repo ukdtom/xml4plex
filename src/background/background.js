@@ -99,7 +99,11 @@ async function getOptions() {   // Return the options
     if (keys.includes('options')) {
         return (await browser.storage.local.get('options')).options;
     } else {
-        return null;
+        return { extras: false, extrasSel: false, lyrics: false,
+            lyricsSel: false, poster: false, posterSel: false, selectRes: '999999',
+            selectResMax: '999999', selectResMin: '999999', selectSubs: [],
+            themeSong: false, themeSongSel: false, tracks: false, tracksSel: false
+        };
     }
 }
 

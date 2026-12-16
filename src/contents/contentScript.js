@@ -276,7 +276,7 @@ function getMediaResolution(objJSON){   // Returns the resolution of the media, 
 async function fetchMediaInfo(srvAddress, key) {   // Fetch media for modal selector
     showSpinner();  // Show loading spinner
     // Avoid getting too much info from the PMS
-    const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,ratingKey,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,parentKey,titleSort,contentRating,audienceRating,thumb,grandparentThumb,art,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,videoCodec,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1';
+    const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,ratingKey,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,titleSort,contentRating,audienceRating,thumb,grandparentThumb,art,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,videoCodec,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1';
     const url = `${srvAddress}/library/metadata/${key}?checkFiles=1&${additionalParam}`;
     const srvID = getIDFromURL(document.URL);
     // Start by getting the media info
@@ -345,31 +345,7 @@ function fileSelectModalClose(){
 
 // Create a modal file selector for downloads
 async function createFileSelect(files){
-    const options = (await browser.storage.local.get("options"))["options"] || null;   // Get options to autoselct
-    let selectSubs, selectRes, selectResMax, selectResMin, selectLyrics, selectLyricsSel, selectPoster, selectPosterSel, selectExtras, selectExtrasSel;
-    if (options) {
-        selectSubs = options.selectSubs;
-        selectRes = options.selectRes;
-        selectResMax = options.selectResMax;
-        selectResMin = options.selectResMin;
-        selectLyrics = options.lyrics;
-        selectLyricsSel = options.lyricsSel;
-        selectPoster = options.poster;
-        selectPosterSel = options.posterSel;
-        selectExtras = options.extras;
-        selectExtrasSel = options.extrasSel;
-    } else {
-        selectRes = 0;
-        selectResMax = 0;
-        selectResMin = 1000000;
-        selectSubs = [];
-        selectLyrics = false;
-        selectLyricsSel = false;
-        selectPoster = false;
-        selectPosterSel = false;
-        selectExtras = false;
-        selectExtrasSel = false;
-    }
+    const options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });   // Get options to autoselct
     // Main div
     let fileSelectModal = document.createElement("div");
     fileSelectModal.id = `${header["X-Plex-Product"]}-fileSelectModal`;
@@ -433,33 +409,42 @@ async function createFileSelect(files){
         let itemCBLbl = document.createElement("label");
         itemCBLbl.setAttribute("for", files[idx]['id']);
         itemCBLbl.innerText = files[idx]['displayTitle'];
-        console.log("Ged 21-1: ", files[idx]);
         // Auto Select based on options
         switch (files[idx]['type']) {
             case "subtitle":
-                if (selectSubs.includes(files[idx]['languageTag'])) {
+                if (options.selectSubs.includes(files[idx]['languageTag'])) {
                     itemCB.checked = true;
                 }
                 break;
-            case "lyrics":
-                if (selectLyricsSel) {
+            case "lyric":
+                if (options.lyricsSel) {
                     itemCB.checked = true;
                 }
                 break;
             case "poster":
-                if (selectPosterSel) {
+                if (options.posterSel) {
                     itemCB.checked = true;
                 }
                 break;
             case "extra":
-                if (selectExtrasSel) {
+                if (options.extraSel) {
+                    itemCB.checked = true;
+                }
+                break;
+            case 'track':
+                if (options.trackSel) {
                     itemCB.checked = true;
                 }
                 break;
             case 'episode':
             case 'movie':
                 const resolution = files[idx]['resolution'];
-                if (resolution === selectRes || resolution === selectResMax || resolution === selectResMin) {
+                if (resolution === options.selectRes || resolution === options.selectResMax || resolution === options.selectResMin) {
+                    itemCB.checked = true;
+                }
+                break;
+            case 'theme':
+                if (options.themeSongSel) {
                     itemCB.checked = true;
                 }
                 break;

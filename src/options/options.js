@@ -41,6 +41,19 @@ elExtras.addEventListener("change", function() {  // Enable or disable the extra
     elExtrasSel.disabled = !elExtras.checked;
 });
 
+const elTracks = document.getElementById("tracks");
+elTracks.addEventListener("change", function() {  // Enable or disable the extrasSel checkbox based on the extras checkbox
+    const elTracksSel = document.getElementById("tracksSel");
+    elTracksSel.disabled = !elTracks.checked;
+});
+
+const elTheme = document.getElementById("themeSong");
+elTheme.addEventListener("change", function() {  // Enable or disable the extrasSel checkbox based on the extras checkbox
+    const elThemeSel = document.getElementById("themeSongSel");
+    elThemeSel.disabled = !elTheme.checked;
+});
+
+
 async function saveOptions() {
     const selected = subs.options.data.filter(obj => {
         return obj.selected === true;
@@ -67,8 +80,16 @@ async function saveOptions() {
     options.extras = elExtras.checked;
     const elExtrasSel = document.getElementById("extrasSel");
     options.extrasSel = elExtrasSel.checked;
-    console.log("Ged 21-1 options", options);
+    const eltracks = document.getElementById("tracks");
+    options.tracks = eltracks.checked;
+    const eltracksSel = document.getElementById("tracksSel");
+    options.tracksSel = eltracksSel.checked;
+    const elthemeSong = document.getElementById("themeSong");
+    options.themeSong = elthemeSong.checked;
+    const elthemeSongSel = document.getElementById("themeSongSel");
+    options.themeSongSel = elthemeSongSel.checked;
     await browser.storage.local.set({'options': options});
+
     alert("Options saved!\nPlease reload the page to apply the changes.");
 }
 
@@ -99,6 +120,12 @@ async function loadOptions() {  // Load the options from storage and populate th
     elResMax.value = options.selectResMax;
     const elResMin = document.getElementById("resolutionMin");
     elResMin.value = options.selectResMin;
+    // Theme
+    const elTheme = document.getElementById("themeSong");
+    elTheme.checked = options.themeSong;
+    const elThemeSel = document.getElementById("themeSongSel");
+    elThemeSel.checked = options.themeSongSel;
+    // Lyrics
     const elLyrics = document.getElementById("lyrics");
     elLyrics.checked = options.lyrics;
     const elLyricsSel = document.getElementById("lyricsSel");
@@ -116,4 +143,11 @@ async function loadOptions() {  // Load the options from storage and populate th
     const elExtrasSel = document.getElementById("extrasSel");
     elExtrasSel.checked = options.extrasSel;
     elExtrasSel.disabled = !options.extras;  // Disable the extrasSel checkbox if extras is not checked
+    // Tracks
+    const elTracks = document.getElementById("tracks");
+    elTracks.checked = options.tracks;
+    const elTracksSel = document.getElementById("tracksSel");
+    elTracksSel.checked = options.tracksSel;
+    elTracksSel.disabled = !options.tracks;  // Disable the extrasSel checkbox if extras is not checked
+
 }
