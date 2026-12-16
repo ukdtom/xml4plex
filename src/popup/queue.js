@@ -27,8 +27,8 @@ var aria = aria || {};
 const validRequests = ['downloadStatus', 'update'];
 const returnVal = [];   //Requests where we want to return something from
 
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (sender.id === chrome.runtime.id){ // Only accept if it came from us
+browser.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (sender.id === browser.runtime.id){ // Only accept if it came from us
       if (validRequests.includes(request.event)){ // Only accept if it is a valid request
         handleListener(request).then(sendResponse);
         if (returnVal.includes(request.event)){
@@ -64,7 +64,7 @@ let queue;
 var arrQueue = [];
 var elList = document.getElementById('ss_imp_list');
 var bQueueRunning;
-const manifest = chrome.runtime.getManifest();
+const manifest = browser.runtime.getManifest();
 
 /*
 * Updates the Queue window with queue status
@@ -166,16 +166,19 @@ async function showInfo(id){
             const item = queue['queueData'][id];
             txt = `<b>Title:</b> ${item["displayTitle"]}<b>Type:</b> ${item["type"]}<b>Server:</b> ${item["srvID"]}<br><b>Key:</b> ${item["key"]}`;
             if (item['se']) {
-                txt = `<b>Show Title:</b> ${item["showTitle"]}<br>${txt}`;
+                txt = `<b>Show Title:</b> ${item.grandParentTitle}<br>${txt}`;
                 txt += `<br><b>SeasonEpisode:</b> ${item["se"]}`;
             }
             if (["movie", "episode"].includes(item["type"])){
                 txt += `<br><b>Summary:</b> ${item["summary"]}`;
             }
             if (item.type === 'track') {
-              txt += `<br><b>Artist:</b> ${item["artist"]}`;
-              txt += `<br><b>Album:</b> ${item["albumTitle"]}`;
-              txt += `<br><b>Track:</b> ${item["trackNo"]}`;
+              txt += `<br><b>Artist:</b> ${item.grandParentTitle}`;
+              txt += `<br><b>Album:</b> ${item.parentTitle}`;
+              //txt += `<br><b>Track:</b> ${item["trackNo"]}`;
+              txt += `<br><b>Track:</b> ${item.trackNo.toString().padStart(2, "0")}`;
+
+              // .padStart(2, "0")
 
             }
             break;
@@ -184,7 +187,7 @@ async function showInfo(id){
 }
 
 async function populateQueue() {    // Populate the listbox with the download queue
-    queue = await chrome.runtime.sendMessage({ event: 'getQueue', prefs: null });   // Get the queue and cache it as well
+    queue = await browser.runtime.sendMessage({ event: 'getQueue', prefs: null });   // Get the queue and cache it as well
     await update(queue);    //Update the GUI
     addButtons();
     // Set focus on the listbox
@@ -193,7 +196,7 @@ async function populateQueue() {    // Populate the listbox with the download qu
 
 // Toogle queue status
 async function toggleQueue(){
-    chrome.runtime.sendMessage({ event: 'toggleQueue' });
+    browser.runtime.sendMessage({ event: 'toggleQueue' });
 }
 
 async function addButtons(){
@@ -211,7 +214,7 @@ async function addButtons(){
 }
 
 async function clearAll(){
-    await chrome.runtime.sendMessage({ event: 'deleteQueue', prefs: null });
+    await browser.runtime.sendMessage({ event: 'deleteQueue', prefs: null });
 }
 
 async function arraymove(arr, fromIndex, toIndex) {
@@ -236,14 +239,14 @@ async function saveListBox(clearInfo){
                 // Remove from data
                 delete queue['queueData'][id];
             }
-            chrome.runtime.sendMessage({ event: 'deleteQueueItem', prefs: itemsToDelete })
+            browser.runtime.sendMessage({ event: 'deleteQueueItem', prefs: itemsToDelete })
             break;
         case 'down':
             id = clearInfo['id'][0].id;
             idx = queue['queueOrder'].indexOf(id);
             if (idx < queue['queueOrder'].length){  // Okay to move down
                 await arraymove(queue['queueOrder'], idx, idx+1);
-                await chrome.runtime.sendMessage({ event: 'newOrder', prefs: queue['queueOrder'] });
+                await browser.runtime.sendMessage({ event: 'newOrder', prefs: queue['queueOrder'] });
             }
             break;
         case 'up':
@@ -251,7 +254,7 @@ async function saveListBox(clearInfo){
             idx = queue['queueOrder'].indexOf(id);
             if (idx > 0){  // Okay to move up
                 await arraymove(queue['queueOrder'], idx, idx-1);
-                await chrome.runtime.sendMessage({ event: 'newOrder', prefs: queue['queueOrder'] });
+                await browser.runtime.sendMessage({ event: 'newOrder', prefs: queue['queueOrder'] });
             }
             break;
     }

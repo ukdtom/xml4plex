@@ -4,7 +4,7 @@
 const ALGORITHM = { name: "AES-GCM", length: 256 };
 
 async function getOrCreateKey() {
-  const stored = await chrome.storage.local.get("_encKey");
+  const stored = await browser.storage.local.get("_encKey");
   if (stored._encKey) {
     return await crypto.subtle.importKey(
       "raw",
@@ -16,7 +16,7 @@ async function getOrCreateKey() {
   }
   const key = await crypto.subtle.generateKey(ALGORITHM, true, ["encrypt", "decrypt"]);
   const exported = await crypto.subtle.exportKey("raw", key);
-  await chrome.storage.local.set({ _encKey: bufferToBase64(exported) });
+  await browser.storage.local.set({ _encKey: bufferToBase64(exported) });
   return key;
 }
 
