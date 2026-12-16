@@ -432,7 +432,7 @@ async function createFileSelect(files){
                 }
                 break;
             case 'track':
-                if (options.trackSel) {
+                if (options.tracksSel) {
                     itemCB.checked = true;
                 }
                 break;
