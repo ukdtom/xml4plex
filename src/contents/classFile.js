@@ -272,7 +272,7 @@ class fileItem {
                         item.albumTitle = metadata.parentTitle;
                         item.parentTitle = metadata.parentTitle;
                         item.trackNo = metadata.index;
-                        item.displayTitle = ` ${item.grandParentTitle} - ${item.albumTitle} - ${item.title} (${item.type})`;
+                        item.displayTitle = ` ${item.grandParentTitle} - ${item.albumTitle} - ${item.trackNo.toString().padStart(2,'0')}. ${item.title} (${item.type})`;
                         if (metadata.hasOwnProperty('Extras')) { // We found some extras
                             result = result.concat(await this.#addExtras2( {extras: metadata.Extras.Metadata, libPath: libPath, itemSrc: item, srvID: srvID} ));
                         }
@@ -316,7 +316,7 @@ class fileItem {
                             case 4: // Lyric
                                 if (stream.provider === 'com.plexapp.agents.localmedia' && options.lyrics) {  // We found a local Lyric
                                     const lyric = JSON.parse(JSON.stringify(item));
-                                    lyric.displayTitle = ` ${item.grandParentTitle} - ${item.albumTitle} - ${item.title} (lyric) ${stream.extendedDisplayTitle}`;
+                                    lyric.displayTitle = ` ${item.grandParentTitle} - ${item.albumTitle} - ${item.trackNo.toString().padStart(2,'0')}. ${item.title} (lyric) ${stream.extendedDisplayTitle}`;
                                     lyric.key = stream.key;
                                     lyric.type = 'lyric';
                                     lyric.fileName = normalizePath(`${lyric.fileName.replace(/\.[^/.]+$/, "")}.${stream.format}`);

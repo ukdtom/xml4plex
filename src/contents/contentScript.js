@@ -184,7 +184,7 @@ async function getSharedServers(){
                 resources = await response.json();
                 // Now only add needed info
                 for (var i = 0; i < resources.length; i++){
-                    if (!resources[i]["owned"] && resources[i]["product"] === "Plex Media Server"){
+                    if (resources[i]["product"] === "Plex Media Server"){
                         // Fill out the gaps
                         let value = {};
                         value["name"] = resources[i]["name"];
@@ -278,7 +278,6 @@ async function fetchMediaInfo(srvAddress, key) {   // Fetch media for modal sele
     // Avoid getting too much info from the PMS
     const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,ratingKey,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,titleSort,contentRating,audienceRating,thumb,grandparentThumb,art,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,videoCodec,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1&includeChildren=1';
     const url = `${srvAddress}/library/metadata/${key}?checkFiles=1&${additionalParam}`;
-    console.log("Ged 17 url", url)
     const srvID = getIDFromURL(document.URL);
     // Start by getting the media info
     let jsonResponse = await fetchUrl(url, srvID);
