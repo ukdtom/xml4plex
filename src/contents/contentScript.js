@@ -277,14 +277,25 @@ async function fetchMediaInfo(srvAddress, key) {   // Fetch media for modal sele
     showSpinner();  // Show loading spinner
     // Avoid getting too much info from the PMS
     const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,ratingKey,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,titleSort,contentRating,audienceRating,thumb,grandparentThumb,art,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,videoCodec,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1&includeChildren=1';
+    const addParams = new params();
+    const newUrl = `${srvAddress}/library/metadata/${key}?checkFiles=1&${addParams.getParams()}`;
     const url = `${srvAddress}/library/metadata/${key}?checkFiles=1&${additionalParam}`;
     const srvID = getIDFromURL(document.URL);
     // Start by getting the media info
+    const response = await fetchUrl(newUrl, srvID);
+    console.log("Ged 44 response", response)
+    const type = response.MediaContainer.Metadata[0].type;
+    /*
     let jsonResponse = await fetchUrl(url, srvID);
+    console.log("Ged 45 jsonResponse", jsonResponse)
+    
     const type = await getMediaType(jsonResponse);
     const libPath = await getSectionPath(srvAddress, jsonResponse['MediaContainer']["librarySectionID"], srvID);
+    */
+   const libPath = await getSectionPath(srvAddress, response['MediaContainer']["librarySectionID"], srvID);
     let items = new fileItem();
-    const result = await items.add(jsonResponse, libPath, type, srvAddress, srvID)
+    //const result = await items.add(jsonResponse, libPath, type, srvAddress, srvID)
+    const result = await items.add(response, libPath, type, srvAddress, srvID)
     hideSpinner();
     return result;
 }
@@ -438,7 +449,7 @@ async function createFileSelect(files){
                 break;
             case 'episode':
             case 'movie':
-                const resolution = files[idx]['resolution'];
+                const resolution = files[idx]['videoResolution'];
                 if (resolution === options.selectRes || resolution === options.selectResMax || resolution === options.selectResMin) {
                     itemCB.checked = true;
                 }

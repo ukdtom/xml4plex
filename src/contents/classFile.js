@@ -5,6 +5,129 @@
 "use strict";
 
 
+
+class params {
+    constructor() {
+        this.params = null;
+    }
+
+    getParams() {
+        this.params = `${this.#includeParams.join('&')}&excludeElements=${this.#excludeElements.join(',')}&excludeFields=${this.#excludeFields.join(',')}`;
+        return this.params;
+    }
+
+    #includeParams = [
+        'includeChildren=1',
+        'includeExtras=1',
+        'checkFiles=1'
+    ]
+
+    #excludeElements = [
+        'CommonSenseMedia',
+        'Country',
+        'Director',
+        'Genre',
+        'Guid',
+        'Producer',
+        'Rating',
+        'Role',
+        'Similar',
+        'UltraBlurColors',
+        'Writer'
+    ]
+
+    #excludeFields = [
+        'addedAt',
+        'art',
+        'alt',
+        'audienceRating',
+        'audienceRatingImage',
+        'audioChannels',
+        'audioChannelLayout',
+        'audioProfile',
+        'aspectRatio',
+        'audioCodec',
+        'bitDepth',
+        'bitrate',
+        'bottomLeft',
+        'bottomRight',
+        'canAutoSync',
+        'canNormalizeLoudness',
+        'channels',
+        'chapterSource',
+        'childCount',
+        'chromaLocation',
+        'chromaSubsampling',
+        'codec',
+        'codedHeight',
+        'codedWidth',
+        'colorPrimaries',
+        'colorRange',
+        'colorSpace',
+        'colorTrc',
+        'container',
+        'contentRating',
+        'contentRatingAge',
+        'default',
+        'displayTitle',
+        'duration',
+        'frameRate',
+        'gainOffset',
+        'grandparentGuid',
+        'grandparentKey',
+        'grandparentRatingKey',
+        'grandparentSlug',
+        'guid',
+        'hasVoiceActivity',
+        'height',
+        'id',
+        'identifier',
+        'indexes',
+        'language',
+        'languageCode',
+        'lastViewedAt',
+        'leafCount',
+        'level',
+        'librarySectionKey',
+        'librarySectionTitle',
+        'librarySectionUUID',
+        'loudness',
+        'loudnessAnalysisVersion',
+        'lra',
+        'originallyAvailableAt',
+        'originalTitle',
+        'parentGuid',
+        'parentKey',
+        'parentRatingKey',
+        'parentSlug',
+        'parentStudio',
+        'parentTheme',
+        'parentThumb',
+        'peak',
+        'profile',
+        'refFrames',
+        'samplingRate',
+        'selected',
+        'size',
+        'slug',
+        'studio',
+        'tagline',
+        'threshold',
+        'thumb',
+        'titleSort',
+        'topLeft',
+        'topRight',
+        'updatedAt',
+        'width',
+        'viewCount',
+        'viewedLeafCount',
+        'videoFrameRate',
+        'videoProfile',
+        'year'
+    ]
+}
+
+
 const prefix = 'ss_elem_';  // Id prefix, that matches the listbox
 const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,titleSort,contentRating,audienceRating,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1&includeChildren=1';
 const normalizePath = path => path.replace(/[\\/]+/g, '/'); // Normalize a filename with path
@@ -17,30 +140,38 @@ let fileName = null;
 
 class fileItem {
     constructor() {
-        this.type = null;
-        this.title = null;
-        this.srvID = null;
-        this.key = null;
-        this.fileName = null;
+        this.accessible = null;
         this.displayTitle = null;
+        this.extendedDisplayTitle = null;
+        this.file = null;
+        this.format = null;
+        this.grandparentTitle = null;
         this.id = null;
+        this.index = null;
+        this.key = null;
         this.languageTag = null;
-        this.se = null; // SxxEyy and only for an episode
-        this.resolution = null; // Only for a video
-        this.summary = null;
-        this.albumTitle = null;
-        this.trackNo = null;
-        this.videoCodec = null;
+        this.parentIndex = null;
         this.parentTitle = null;
-        this.grandParentTitle = null;
+        this.se = null;
+        this.subType = null;
+        this.summary = null;
+        this.srvID = null;
+        this.title = null;
+        this.type = null;
+        this.videoCodec = null;
+        this.videoResolution = null;
     }
 
     async add(response, libPath, type, srvAddress, srvID) {    // public function
+        console.log("Ged 10-3 add response, type, libPath, srvID", response, type, libPath, srvID)
         let result = [];
         switch (type) {
             case 'movie':
             case 'episode':
-                result = await this.#getLeafItems( {response: response, type: type, libPath: libPath, srvID: srvID } );
+                result = await this.#getLeaf( {response: response, type: type, libPath: libPath, srvID: srvID } );
+                //result = await this.#getLeafItems( {response: response, type: type, libPath: libPath, srvID: srvID } );
+                //console.log("Ged 10-5 Old", await this.#getLeafItems( {response: response, type: type, libPath: libPath, srvID: srvID } ))
+                console.log("Ged 10-7 New", result)
                 break;
             case 'show':
                 result = await this.#getShow( {response: response, libPath: libPath, srvAddress: srvAddress, srvID: srvID } );
@@ -60,6 +191,144 @@ class fileItem {
     }
 
 //#region internal functions
+
+
+    async #getLeaf( {response, type, libPath, srvID}) {
+        console.log("Ged 13-3 getLeaf response, type, libPath, srvID", response, type, libPath, srvID)
+        let result = [];
+        for (let idxMetadata=0; idxMetadata < response.MediaContainer.Metadata.length; idxMetadata++) {
+            const metadata = response.MediaContainer.Metadata[idxMetadata];
+            let item = new fileItem();
+            item = this.#setProperties( {item: item, obj: metadata} );
+            if (metadata.hasOwnProperty('Media')) {
+                for (let idxMedia=0; idxMedia < metadata.Media.length; idxMedia++) {
+                    const media = metadata.Media[idxMedia];
+                    //console.log("Ged 13-5 keys", Object.keys(media))
+                    item = this.#setProperties( {item: item, obj: media} );
+                    if (media.hasOwnProperty('Part')) {
+                        for (let idxPart=0; idxPart < media.Part.length; idxPart++) {
+                            const part = media.Part[idxPart];
+                            console.log("Ged 13-5 keys", Object.keys(part))
+                            item = this.#setProperties( {item: item, obj: part} );
+                            item = await this.#itemCorrect( {item: item, srvID: srvID, libPath: libPath });
+                            if (item.accessible) {
+                                console.log("Ged 13-6 item", item)
+                                result.push(item);  // Just pushed an episode, a track or a movie
+                                if (part.hasOwnProperty('Stream')) {    // Look for subs or lyrics
+                                    for (let idxStream=0; idxStream < part.Stream.length; idxStream++) {
+                                        const stream = part.Stream[idxStream];
+                                        switch (stream.streamType) {
+                                            case 3: // Subtitle
+                                                if (stream.hasOwnProperty('key')) { // And it's an external one
+                                                    let srtItem = new fileItem();
+                                                    srtItem = JSON.parse(JSON.stringify(item))  // Copy movie or episode object
+                                                    srtItem = this.#setProperties( {item: srtItem, obj: stream});
+                                                    srtItem.type = 'subtitle';
+                                                    srtItem = await this.#itemCorrect( {item: srtItem, srvID: srvID})
+                                                    result.push(srtItem);
+                                                    break;
+                                                }
+                                        }
+                                    }
+                                }
+                                // Posters
+                                if (metadata.hasOwnProperty('Image')) {
+                                    result = result.concat( await this.#addPoster( {posters: metadata.Image, itemSrc: item} ));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            console.log("Ged 13-9 item", item)
+        }
+        return result;
+    }
+
+    async #addPoster( {posters, itemSrc} ) {
+        console.log("Ged 9-3 addPoster posters, itemSrc", posters, itemSrc)
+        let result = [];
+        for (let idxPoster=0; idxPoster < posters.length; idxPoster++) {
+            const poster = posters[idxPoster];
+            if (poster.type === 'coverPoster') {
+                poster.type = 'cover';
+            }
+            switch (itemSrc.type) {
+                case 'episode':
+                    if (poster.type === 'snapshot') {   // Only type allowed for an episode
+                        let item = new fileItem;
+                        item = JSON.parse(JSON.stringify(itemSrc)); // Clone the episode object
+                        item.subType = poster.type;
+                        item.file = `${await this.#getFileNameWithoutExt(itemSrc.file)}.jpg`
+                        item.type = 'poster';
+                        item = await this.#itemCorrect( {item: item} );
+                        console.log("Ged 9-5 poster item", item)
+                        result.push(item);
+
+                    }
+                    break;
+                case 'movie':
+                    let item = new fileItem;
+                        item = JSON.parse(JSON.stringify(itemSrc)); // Clone the episode object
+                        item.subType = poster.type.toString().toLowerCase();
+                        item.file = `${await this.#getRootFolder(itemSrc.file)}/${item.subType}.jpg`;
+                        item.type = 'poster';
+                        item = await this.#itemCorrect( {item: item} );
+                        console.log("Ged 9-5 poster item", item)
+                        result.push(item);
+            }
+        }
+        return result;
+    }
+
+    async #itemCorrect ( {item, srvID = null, libPath = null} ) {// Correct some item values, and fill out the blanks
+        if (srvID) {
+            item.srvID = srvID;
+        }
+        if (libPath) {
+            item.file = this.#getFileName(item.file, libPath);
+        }
+        if (!isNaN(item.videoResolution)) {
+            item.videoResolution = `${item.videoResolution}p`;
+        }
+        if (item.videoCodec) {
+            item.videoCodec = item.videoCodec.toUpperCase();
+        }
+        switch (item.type) {
+            case 'episode':
+                item.se = `S${item.parentIndex.toString().padStart(2,'0')}E${item.index.toString().padStart(2,'0')}`;
+                item.displayTitle = `${item.grandparentTitle} ${item.se} (${item.type}) ${item.videoResolution} ${item.videoCodec}`;
+                break;
+            case 'subtitle':
+                item.file = `${await this.#getFileNameWithoutExt(item.file)}.${item.languageTag}.${item.format}`;
+                if (item.se) {  // Sub belongs to an episode
+                    item.displayTitle = `${item.grandparentTitle} ${item.se} (${item.type}) ${item.extendedDisplayTitle}`;
+                } else {    // It's a movie sub
+                    item.displayTitle = `${item.title} (${item.type}) ${item.extendedDisplayTitle}`;
+                }
+                break;
+            case 'movie':
+                item.displayTitle = `${item.title} (${item.type}) ${item.videoResolution} ${item.videoCodec}`;
+                break;
+            case 'poster':
+                if (item.se) {  // We have an episode poster
+                    item.displayTitle = `${item.grandparentTitle} ${item.se} (${item.type}) ${item.subType}`;
+                } else {    // Not an episode poster
+                    item.displayTitle = `${item.title} (${item.type}) ${item.subType}`;
+                }
+        }
+        item.id = `${prefix}${await this.#hashString(item.file)}`;
+        return item
+    }
+
+    #setProperties({ item, obj }) { // Populate a fileItem object with a metadata object
+        for ( let key in obj ) {
+            if (item.hasOwnProperty(key)) {
+                item[key] = obj[key];
+            }
+        }
+        return item;
+    }
 
     async #getOptions() {   // Return the options and store in cache as well
     if (options) {

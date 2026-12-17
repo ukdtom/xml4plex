@@ -166,14 +166,14 @@ async function showInfo(id){
             const item = queue['queueData'][id];
             txt = `<b>Title:</b> ${item["displayTitle"]}<b>Type:</b> ${item["type"]}<b>Server:</b> ${item["srvID"]}<br><b>Key:</b> ${item["key"]}`;
             if (item['se']) {
-                txt = `<b>Show Title:</b> ${item.grandParentTitle}<br>${txt}`;
+                txt = `<b>Show Title:</b> ${item.grandparentTitle}<br>${txt}`;
                 txt += `<br><b>SeasonEpisode:</b> ${item["se"]}`;
             }
             if (["movie", "episode"].includes(item["type"])){
                 txt += `<br><b>Summary:</b> ${item["summary"]}`;
             }
             if (item.type === 'track') {
-              txt += `<br><b>Artist:</b> ${item.grandParentTitle}`;
+              txt += `<br><b>Artist:</b> ${item.grandparentTitle}`;
               txt += `<br><b>Album:</b> ${item.parentTitle}`;
               //txt += `<br><b>Track:</b> ${item["trackNo"]}`;
               txt += `<br><b>Track:</b> ${item.trackNo.toString().padStart(2, "0")}`;
