@@ -2,7 +2,7 @@
 name: Bug report
 about: Create a report to help us improve
 title: ''
-labels: duplicate
+labels: Triage
 assignees: ukdtom
 type: Bug
 
@@ -26,7 +26,7 @@ If applicable, add screenshots to help explain your problem.
 **Platform (please complete the following information):**
  - OS: [e.g. iOS, Windows etc.]
  - Browser [e.g. chrome, Edge]
- - Version [e.g. 0.0.272]
+ - Version [e.g. v0.0.27]
 
 **Additional context**
 Add any other context about the problem here.
