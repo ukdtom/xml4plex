@@ -288,8 +288,9 @@ class fileItem {
         if (libPath) {
             item.file = this.#getFileName(item.file, libPath);
         }
-        if (!isNaN(item.videoResolution)) {
-            item.videoResolution = `${item.videoResolution}p`;
+        let videoResolutionPretty = item.videoResolution;
+        if (!isNaN(videoResolutionPretty)) {
+            videoResolutionPretty = `${videoResolutionPretty}p`;
         }
         if (item.videoCodec) {
             item.videoCodec = item.videoCodec.toUpperCase();
@@ -297,7 +298,7 @@ class fileItem {
         switch (item.type) {
             case 'episode':
                 item.se = `S${item.parentIndex.toString().padStart(2,'0')}E${item.index.toString().padStart(2,'0')}`;
-                item.displayTitle = `${item.grandparentTitle} ${item.se} (${item.type}) ${item.videoResolution} ${item.videoCodec}`;
+                item.displayTitle = `${item.grandparentTitle} ${item.se} (${item.type}) ${videoResolutionPretty} ${item.videoCodec}`;
                 break;
             case 'subtitle':
                 item.file = `${await this.#getFileNameWithoutExt(item.file)}.${item.languageTag}.${item.format}`;
@@ -308,7 +309,7 @@ class fileItem {
                 }
                 break;
             case 'movie':
-                item.displayTitle = `${item.title} (${item.type}) ${item.videoResolution} ${item.videoCodec}`;
+                item.displayTitle = `${item.title} (${item.type}) ${videoResolutionPretty} ${item.videoCodec}`;
                 break;
             case 'poster':
                 if (item.se) {  // We have an episode poster
