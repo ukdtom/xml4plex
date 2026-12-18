@@ -33,6 +33,8 @@ const elPoster = document.getElementById("poster");
 elPoster.addEventListener("change", function() {  // Enable or disable the posterSel checkbox based on the poster checkbox
     const elPosterSel = document.getElementById("posterSel");
     elPosterSel.disabled = !elPoster.checked;
+    const elsnapshotSel = document.getElementById("snapshotSel");
+    elsnapshotSel.disabled = !elPoster.checked;
 });
 
 const elExtras = document.getElementById("extras");
@@ -88,6 +90,8 @@ async function saveOptions() {
     options.themeSong = elthemeSong.checked;
     const elthemeSongSel = document.getElementById("themeSongSel");
     options.themeSongSel = elthemeSongSel.checked;
+    const elsnapshotSel = document.getElementById("snapshotSel");
+    options.snapshotSel = elsnapshotSel.checked;
     await browser.storage.local.set({'options': options});
 
     alert("Options saved!\nPlease reload the page to apply the changes.");
@@ -137,6 +141,9 @@ async function loadOptions() {  // Load the options from storage and populate th
     const elPosterSel = document.getElementById("posterSel");
     elPosterSel.checked = options.posterSel;
     elPosterSel.disabled = !options.poster;  // Disable the posterSel checkbox if poster is not checked
+    const elsnapshotSel = document.getElementById("snapshotSel");
+    elsnapshotSel.checked = options.snapshotSel;
+    elsnapshotSel.disabled = !options.poster;  // Disable the posterSel checkbox if poster is not checked
     // Extras
     const elExtras = document.getElementById("extras");
     elExtras.checked = options.extras;

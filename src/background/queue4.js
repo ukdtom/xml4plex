@@ -163,9 +163,10 @@ export class queue4 {
                     const header = await this.#getHeader(srv['accessToken'])
                     const prefs = {}
                     prefs['headers'] = header;
-                    prefs['filename'] = rec['fileName'];
+                    prefs['filename'] = rec['file'];
                     prefs['url'] = url;
                     prefs['saveAs'] = false;
+                    console.log("Ged 99 rec, prefs", rec, prefs)
                     this.currentlyDownloading = rec['displayTitle'];
                     await this.#saveQueue();
                     if (rec['type'] === 'subtitle' || rec['type'] === 'lyric') {   // A non media is downloaded so fast we can't even detect it, so simply nuke from the queue

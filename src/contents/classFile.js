@@ -108,7 +108,6 @@ class params {
         'refFrames',
         'samplingRate',
         'selected',
-        'size',
         'slug',
         'studio',
         'tagline',
@@ -160,6 +159,7 @@ class fileItem {
         this.type = null;
         this.videoCodec = null;
         this.videoResolution = null;
+        this.size = null;
     }
 
     async add(response, libPath, type, srvAddress, srvID) {    // public function
@@ -248,6 +248,7 @@ class fileItem {
     async #addPoster( {posters, itemSrc} ) {
         console.log("Ged 9-3 addPoster posters, itemSrc", posters, itemSrc)
         let result = [];
+        const options = await this.#getOptions();
         for (let idxPoster=0; idxPoster < posters.length; idxPoster++) {
             const poster = posters[idxPoster];
             if (poster.type === 'coverPoster') {
@@ -255,27 +256,30 @@ class fileItem {
             }
             switch (itemSrc.type) {
                 case 'episode':
-                    if (poster.type === 'snapshot') {   // Only type allowed for an episode
-                        let item = new fileItem;
-                        item = JSON.parse(JSON.stringify(itemSrc)); // Clone the episode object
-                        item.subType = poster.type;
-                        item.file = `${await this.#getFileNameWithoutExt(itemSrc.file)}.jpg`
-                        item.type = 'poster';
-                        item = await this.#itemCorrect( {item: item} );
-                        console.log("Ged 9-5 poster item", item)
-                        result.push(item);
+                    if (!options.snapshotSel) {
+                        if (poster.type === 'snapshot') {   // Only type allowed for an episode
+                            let item = new fileItem;
+                            item = JSON.parse(JSON.stringify(itemSrc)); // Clone the episode object
+                            item.subType = poster.type;
+                            item.file = `${await this.#getFileNameWithoutExt(itemSrc.file)}.jpg`;
+                            item.key = poster.url;
+                            item.type = 'poster';
+                            item = await this.#itemCorrect( {item: item} );
+                            console.log("Ged 9-5 poster item", item)
+                            result.push(item);
 
+                        }
                     }
                     break;
                 case 'movie':
                     let item = new fileItem;
-                        item = JSON.parse(JSON.stringify(itemSrc)); // Clone the episode object
-                        item.subType = poster.type.toString().toLowerCase();
-                        item.file = `${await this.#getRootFolder(itemSrc.file)}/${item.subType}.jpg`;
-                        item.type = 'poster';
-                        item = await this.#itemCorrect( {item: item} );
-                        console.log("Ged 9-5 poster item", item)
-                        result.push(item);
+                    item = JSON.parse(JSON.stringify(itemSrc)); // Clone the episode object
+                    item.subType = poster.type.toString().toLowerCase();
+                    item.file = `${await this.#getRootFolder(itemSrc.file)}/${item.subType}.jpg`;
+                    item.type = 'poster';
+                    item = await this.#itemCorrect( {item: item} );
+                    console.log("Ged 9-5 poster item", item)
+                    result.push(item);
             }
         }
         return result;
