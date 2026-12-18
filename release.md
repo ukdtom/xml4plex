@@ -6,7 +6,7 @@ You can find info about the different versions here:
 
 * [V0.0.43](#version-0.0.43)
 * [V0.0.40](#version-0.0.40)
-* [V0.0.37](#version-0.0.37)
+* [V0.0.37](##version-0.0.37)
 * [V0.0.27](#version-0.0.27)
 * [V0.0.27](#version-0.0.27)
 
