@@ -1,5 +1,8 @@
 /*****************************************
  * This is used by the option page
+ * If changing, remember we might need to 
+ * increment the versionOptions const in
+ * the contentScript.js
  *****************************************/
 
 'use strict';
@@ -80,7 +83,7 @@ async function saveOptions() {
         return obj.selected === true;
     })
     const arrSelected = selected.map(obj => obj.value);
-    const options = {};
+    const options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });   // Get options
     options.selectSubs = arrSelected;
     const elRes = document.getElementById("resolution");
     console.log("Selected resolution: " + elRes.value);
