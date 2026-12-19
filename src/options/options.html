@@ -43,8 +43,18 @@
         </div>
         <h2>Subtitles</h2>
         <div class="subs">
-            <p>Select the subtitle languages that always will be added to the download queue if present as external subtitles</p>
-            <select id="subs" name="subs" multiple></select>
+            <input
+                type="checkbox"
+                id="subSelect"
+                name="subSelect"
+            />
+            <label for="subSelect">Include subtitles</label>
+            <br>
+            <br>
+            <div class="subSelector" id="subSelector"
+                <p>Select the subtitle languages that always will be added to the download queue if present as external subtitles</p>
+                <select id="subsSelected" name="subsSelected" multiple></select>
+            </div>
         </div>
         <h2>Theme song</h2>
         <div class="theme">
