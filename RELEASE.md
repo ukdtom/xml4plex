@@ -9,4 +9,6 @@ You can find info about the different versions here:
 ## Version 0.0.27:
 ### New:
 - Added filesize info to the Queue window, when watching an Episode of a Movie item
+- Allow option to ignore subtitles if we do not want them (#36)
+- Warn user if options has changed (#37)
 ### Fixes:

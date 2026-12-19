@@ -95,17 +95,45 @@ async function handleListener(request){
 //#region  Internal functions
 
 async function getOptions() {   // Return the options
-    const keys = await browser.storage.local.getKeys();
-    if (keys.includes('options')) {
-        return (await browser.storage.local.get('options')).options;
-    } else {
-        return { extras: false, extrasSel: false, lyrics: false,
-            lyricsSel: false, poster: false, posterSel: false, selectRes: '999999',
-            snapshotSel: false, subSel: false,
-            selectResMax: '999999', selectResMin: '999999', selectSubs: [],
-            themeSong: false, themeSongSel: false, tracks: false, tracksSel: false
-        };
+
+    class optionObj {
+        constructor() { // The defaults
+            this.extras = false;
+            this.extrasSel = false;
+            this.lyrics = false;
+            this.lyricsSel = false;
+            this.poster = false;
+            this.posterSel = false;
+            this.selectRes = '999999';
+            this.selectResMax = '999999';
+            this.selectResMin = '999999';
+            this.selectSubs = [];
+            this.snapshotSel = false;
+            this.subSel = false;
+            this.themeSong = false;
+            this.themeSongSel = false;
+            this.tracks = false;
+            this.tracksSel = false;
+            this.version = 0;
+        }
+
+        add({ obj }) { // Populate a fileItem object with a metadata object
+            for ( let key in obj ) {
+                if (this.hasOwnProperty(key)) {
+                    this[key] = obj[key];
+                }
+            }
+            return this;
+        }
     }
+
+    let result = new optionObj();   // Create a default options settings obj
+    const keys = await browser.storage.local.getKeys(); // Get current stored settings
+    if (keys.includes('options')) { // We did find stored options
+        const optionsStorage = await browser.storage.local.get('options');  // Get stored options
+        result = result.add( {obj: optionsStorage.options} );   // Add to the defaults
+    }
+    return result;
 }
 
 async function jsonPageReady() {  // send info to the showJSON tab
