@@ -12,7 +12,7 @@ const btnSave = document.getElementById('btnSave');
 btnSave.addEventListener("click", saveOptions);
 
 // Create the multiselect for subtitle languages
-const subs = new MultiSelect('#subs', {
+const subsSelected = new MultiSelect('#subsSelected', {
     placeholder: 'Click to select',
     search: true,
     selectAll: true,
@@ -56,8 +56,27 @@ elTheme.addEventListener("change", function() {  // Enable or disable the extras
 });
 
 
+const elsubSelect = document.getElementById("subSelect");
+elsubSelect.addEventListener("change", function() {  // Enable or disable the extrasSel checkbox based on the extras checkbox
+    /*
+    const elresolution = document.getElementById("resolution");
+    elresolution.disabled = !elsubSelect.checked;
+    const resolutionMax = document.getElementById("resolutionMax");
+    resolutionMax.disabled = !elsubSelect.checked;
+    const resolutionMin = document.getElementById("resolutionMin");
+    resolutionMin.disabled = !elsubSelect.checked;
+    */
+   const elsubSelector = document.getElementById('subSelector');
+   if (elsubSelect.checked) {
+    elsubSelector.removeAttribute('disabled')
+   }  else {
+    elsubSelector.setAttribute('disabled','');
+   }
+});
+
+
 async function saveOptions() {
-    const selected = subs.options.data.filter(obj => {
+    const selected = subsSelected.options.data.filter(obj => {
         return obj.selected === true;
     })
     const arrSelected = selected.map(obj => obj.value);
@@ -92,19 +111,15 @@ async function saveOptions() {
     options.themeSongSel = elthemeSongSel.checked;
     const elsnapshotSel = document.getElementById("snapshotSel");
     options.snapshotSel = elsnapshotSel.checked;
+    const elsubSelect = document.getElementById("subSelect");
+    options.subSel = elsubSelect.checked;
     await browser.storage.local.set({'options': options});
 
     alert("Options saved!\nPlease reload the page to apply the changes.");
 }
 
 async function loadOptions() {  // Load the options from storage and populate the page
-    let options;
-    const keys = await browser.storage.local.getKeys();
-    if (keys.includes('options')) {
-        options = (await browser.storage.local.get('options')).options;
-    } else {
-        options = {};
-    }
+    let options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });
     // Subs
     const arrSelectedSubs = options.selectSubs || [];  // Get the selected subs from storage
     const data = [];
@@ -115,8 +130,8 @@ async function loadOptions() {  // Load the options from storage and populate th
         }
         data.push(option);
     }
-    subs.data = data;
-    subs.refresh();
+    subsSelected.data = data;
+    subsSelected.refresh();
     // Res
     const elRes = document.getElementById("resolution");
     elRes.value = options.selectRes;
@@ -124,6 +139,9 @@ async function loadOptions() {  // Load the options from storage and populate th
     elResMax.value = options.selectResMax;
     const elResMin = document.getElementById("resolutionMin");
     elResMin.value = options.selectResMin;
+    // Subs
+    const elsubSelect = document.getElementById("subSelect");
+    elsubSelect.checked = options.subSel;
     // Theme
     const elTheme = document.getElementById("themeSong");
     elTheme.checked = options.themeSong;

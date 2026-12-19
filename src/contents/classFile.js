@@ -195,6 +195,7 @@ class fileItem {
 
     async #getLeaf( {response, type, libPath, srvID}) {
         console.log("Ged 13-3 getLeaf response, type, libPath, srvID", response, type, libPath, srvID)
+        const options = await this.#getOptions();
         let result = [];
         for (let idxMetadata=0; idxMetadata < response.MediaContainer.Metadata.length; idxMetadata++) {
             const metadata = response.MediaContainer.Metadata[idxMetadata];
@@ -203,31 +204,30 @@ class fileItem {
             if (metadata.hasOwnProperty('Media')) {
                 for (let idxMedia=0; idxMedia < metadata.Media.length; idxMedia++) {
                     const media = metadata.Media[idxMedia];
-                    //console.log("Ged 13-5 keys", Object.keys(media))
                     item = this.#setProperties( {item: item, obj: media} );
                     if (media.hasOwnProperty('Part')) {
                         for (let idxPart=0; idxPart < media.Part.length; idxPart++) {
                             const part = media.Part[idxPart];
-                            console.log("Ged 13-5 keys", Object.keys(part))
                             item = this.#setProperties( {item: item, obj: part} );
                             item = await this.#itemCorrect( {item: item, srvID: srvID, libPath: libPath });
                             if (item.accessible) {
-                                console.log("Ged 13-6 item", item)
                                 result.push(item);  // Just pushed an episode, a track or a movie
                                 if (part.hasOwnProperty('Stream')) {    // Look for subs or lyrics
                                     for (let idxStream=0; idxStream < part.Stream.length; idxStream++) {
                                         const stream = part.Stream[idxStream];
                                         switch (stream.streamType) {
                                             case 3: // Subtitle
-                                                if (stream.hasOwnProperty('key')) { // And it's an external one
-                                                    let srtItem = new fileItem();
-                                                    srtItem = JSON.parse(JSON.stringify(item))  // Copy movie or episode object
-                                                    srtItem = this.#setProperties( {item: srtItem, obj: stream});
-                                                    srtItem.type = 'subtitle';
-                                                    srtItem = await this.#itemCorrect( {item: srtItem, srvID: srvID})
-                                                    result.push(srtItem);
-                                                    break;
+                                                if (options.subSel) {
+                                                    if (stream.hasOwnProperty('key')) { // And it's an external one
+                                                        let srtItem = new fileItem();
+                                                        srtItem = JSON.parse(JSON.stringify(item))  // Copy movie or episode object
+                                                        srtItem = this.#setProperties( {item: srtItem, obj: stream});
+                                                        srtItem.type = 'subtitle';
+                                                        srtItem = await this.#itemCorrect( {item: srtItem, srvID: srvID})
+                                                        result.push(srtItem);
+                                                    }
                                                 }
+                                                break;
                                         }
                                     }
                                 }

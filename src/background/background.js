@@ -101,7 +101,7 @@ async function getOptions() {   // Return the options
     } else {
         return { extras: false, extrasSel: false, lyrics: false,
             lyricsSel: false, poster: false, posterSel: false, selectRes: '999999',
-            snapshotSel: false,
+            snapshotSel: false, subSel: false,
             selectResMax: '999999', selectResMin: '999999', selectSubs: [],
             themeSong: false, themeSongSel: false, tracks: false, tracksSel: false
         };
