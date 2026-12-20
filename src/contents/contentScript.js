@@ -293,15 +293,7 @@ async function fetchMediaInfo(srvAddress, key) {   // Fetch media for modal sele
     const srvID = getIDFromURL(document.URL);
     // Start by getting the media info
     const response = await fetchUrl(newUrl, srvID);
-    console.log("Ged 44 response", response)
     const type = response.MediaContainer.Metadata[0].type;
-    /*
-    let jsonResponse = await fetchUrl(url, srvID);
-    console.log("Ged 45 jsonResponse", jsonResponse)
-    
-    const type = await getMediaType(jsonResponse);
-    const libPath = await getSectionPath(srvAddress, jsonResponse['MediaContainer']["librarySectionID"], srvID);
-    */
    const libPath = await getSectionPath(srvAddress, response['MediaContainer']["librarySectionID"], srvID);
     let items = new fileItem();
     //const result = await items.add(jsonResponse, libPath, type, srvAddress, srvID)

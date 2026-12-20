@@ -102,6 +102,7 @@ async function getOptions() {   // Return the options
             this.extrasSel = false;
             this.lyrics = false;
             this.lyricsSel = false;
+            this.media = false;
             this.poster = false;
             this.posterSel = false;
             this.selectRes = '999999';

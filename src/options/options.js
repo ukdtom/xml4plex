@@ -10,6 +10,26 @@
 import { langCodes } from './../shared/langCodes.js'
 import { MultiSelect } from  '../shared/Multiselect/MultiSelect.js'
 
+/*
+*Array of elements to listen for changes, and what to toggle enabled/disabled for checkboxes
+* If value is null, it's just to set the checkbox checked state
+*/
+const listenID_Disable = [
+    {'extras': 'divExtras'},
+    {'extrasSel': null},
+    {'media': 'resolutions'},
+    {'subSel': 'divSubs'},
+    {'tracks': 'divTracks'},
+    {'tracksSel': null},
+    {'lyrics': 'divLyrics'},
+    {'lyricsSel': null},
+    {'poster': 'divPosters'},
+    {'posterSel': null},
+    {'snapshotSel': null},
+    {'themeSong' : 'divThemeSong'},
+    {'themeSongSel': null}
+];
+
 // Get the save button and add a click event listener
 const btnSave = document.getElementById('btnSave');
 btnSave.addEventListener("click", saveOptions);
@@ -26,103 +46,83 @@ window.addEventListener('DOMContentLoaded', function () {   // Load the options 
   loadOptions();
 });
 
-const elLyrics = document.getElementById("lyrics");
-elLyrics.addEventListener("change", function() {  // Enable or disable the lyricsSel checkbox based on the lyrics checkbox
-    const elLyricsSel = document.getElementById("lyricsSel");
-    elLyricsSel.disabled = !elLyrics.checked;
-});
+enableDisableAndListen();
 
-const elPoster = document.getElementById("poster");
-elPoster.addEventListener("change", function() {  // Enable or disable the posterSel checkbox based on the poster checkbox
-    const elPosterSel = document.getElementById("posterSel");
-    elPosterSel.disabled = !elPoster.checked;
-    const elsnapshotSel = document.getElementById("snapshotSel");
-    elsnapshotSel.disabled = !elPoster.checked;
-});
+/* Create event listners, that looks for changes on elements,
+* and the disable/enable other divs
+* Use the const named listenID_Disable*/
+async function enableDisableAndListen() {
+    for (let idxEventListner=0; idxEventListner < listenID_Disable.length; idxEventListner++) { // Add event listner functions
+        const event = listenID_Disable[idxEventListner];
+        const elListen = document.getElementById((Object.keys(event)[0]));
+        if (event[Object.keys(event)[0]]) {
+            elListen.addEventListener("change", function() {  // Enable or disable the div value element
+                const elDivDisable = document.getElementById(event[Object.keys(event)[0]]);
+                if (elListen.checked) {
+                    elDivDisable.removeAttribute('disabled')
+                }  else {
+                    elDivDisable.setAttribute('disabled','');
+                }
+            });
+        }
+    }
+}
 
-const elExtras = document.getElementById("extras");
-elExtras.addEventListener("change", function() {  // Enable or disable the extrasSel checkbox based on the extras checkbox
-    const elExtrasSel = document.getElementById("extrasSel");
-    elExtrasSel.disabled = !elExtras.checked;
-});
+/* Enable or disable divs based on their parent settings */
+function enableDisable() {
+    for (let idx=0; idx < listenID_Disable.length; idx++) { // walk the listenID_Disable array
+        const entry = listenID_Disable[idx];
+        const parrentEl = document.getElementById((Object.keys(entry)[0]));
+        if (entry[Object.keys(entry)[0]]) { // Not NULL
+            const toggleDivID = document.getElementById(entry[Object.keys(entry)[0]]);
+            if (parrentEl.checked) {
+                toggleDivID.removeAttribute('disabled')
+            }  else {
+                toggleDivID.setAttribute('disabled','');
+            }
+        }
+    }
+}
 
-const elTracks = document.getElementById("tracks");
-elTracks.addEventListener("change", function() {  // Enable or disable the extrasSel checkbox based on the extras checkbox
-    const elTracksSel = document.getElementById("tracksSel");
-    elTracksSel.disabled = !elTracks.checked;
-});
+// Set the default value of the checkboxes
+function setCheckBoxValues( { options: options} ) {
+    for (let idx=0; idx < listenID_Disable.length; idx++) { // walk the listenID_Disable array
+        const entry = listenID_Disable[idx];
+        const el = document.getElementById((Object.keys(entry)[0]));
+        el.checked = options[Object.keys(entry)[0]];
+    }
+}
 
-const elTheme = document.getElementById("themeSong");
-elTheme.addEventListener("change", function() {  // Enable or disable the extrasSel checkbox based on the extras checkbox
-    const elThemeSel = document.getElementById("themeSongSel");
-    elThemeSel.disabled = !elTheme.checked;
-});
-
-
-const elsubSelect = document.getElementById("subSelect");
-elsubSelect.addEventListener("change", function() {  // Enable or disable the extrasSel checkbox based on the extras checkbox
-    /*
-    const elresolution = document.getElementById("resolution");
-    elresolution.disabled = !elsubSelect.checked;
-    const resolutionMax = document.getElementById("resolutionMax");
-    resolutionMax.disabled = !elsubSelect.checked;
-    const resolutionMin = document.getElementById("resolutionMin");
-    resolutionMin.disabled = !elsubSelect.checked;
-    */
-   const elsubSelector = document.getElementById('subSelector');
-   if (elsubSelect.checked) {
-    elsubSelector.removeAttribute('disabled')
-   }  else {
-    elsubSelector.setAttribute('disabled','');
-   }
-});
-
+async function saveCheckBoxes() {
+    const options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });   // Get options
+    for (let idx=0; idx < listenID_Disable.length; idx++) { // walk the listenID_Disable array
+        const entry = listenID_Disable[idx];
+        const el = document.getElementById((Object.keys(entry)[0]));
+        options[Object.keys(entry)[0]] = el.checked;
+    }
+    return options;
+}
 
 async function saveOptions() {
     const selected = subsSelected.options.data.filter(obj => {
         return obj.selected === true;
     })
+    const options = await saveCheckBoxes();
     const arrSelected = selected.map(obj => obj.value);
-    const options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });   // Get options
     options.selectSubs = arrSelected;
     const elRes = document.getElementById("resolution");
-    console.log("Selected resolution: " + elRes.value);
     options.selectRes = elRes.value;
     const elResMax = document.getElementById("resolutionMax");
     options.selectResMax = elResMax.value;
     const elResMin = document.getElementById("resolutionMin");
     options.selectResMin = elResMin.value;
-    const elLyrics = document.getElementById("lyrics");
-    options.lyrics = elLyrics.checked;
-    const elLyricsSel = document.getElementById("lyricsSel");
-    options.lyricsSel = elLyricsSel.checked;
-    const poster = document.getElementById("poster");
-    options.poster = poster.checked;
-    const elPosterSel = document.getElementById("posterSel");
-    options.posterSel = elPosterSel.checked;
-    const elExtras = document.getElementById("extras");
-    options.extras = elExtras.checked;
-    const elExtrasSel = document.getElementById("extrasSel");
-    options.extrasSel = elExtrasSel.checked;
-    const eltracks = document.getElementById("tracks");
-    options.tracks = eltracks.checked;
-    const eltracksSel = document.getElementById("tracksSel");
-    options.tracksSel = eltracksSel.checked;
-    const elthemeSong = document.getElementById("themeSong");
-    options.themeSong = elthemeSong.checked;
-    const elthemeSongSel = document.getElementById("themeSongSel");
-    options.themeSongSel = elthemeSongSel.checked;
-    const elsnapshotSel = document.getElementById("snapshotSel");
-    options.snapshotSel = elsnapshotSel.checked;
-    const elsubSelect = document.getElementById("subSelect");
-    options.subSel = elsubSelect.checked;
     await browser.storage.local.set({'options': options});
-
     alert("Options saved!\nPlease reload the page to apply the changes.");
 }
 
 async function loadOptions() {  // Load the options from storage and populate the page
     let options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });
+    setCheckBoxValues( { options: options } );
     // Subs
     const arrSelectedSubs = options.selectSubs || [];  // Get the selected subs from storage
     const data = [];
@@ -142,40 +142,5 @@ async function loadOptions() {  // Load the options from storage and populate th
     elResMax.value = options.selectResMax;
     const elResMin = document.getElementById("resolutionMin");
     elResMin.value = options.selectResMin;
-    // Subs
-    const elsubSelect = document.getElementById("subSelect");
-    elsubSelect.checked = options.subSel;
-    // Theme
-    const elTheme = document.getElementById("themeSong");
-    elTheme.checked = options.themeSong;
-    const elThemeSel = document.getElementById("themeSongSel");
-    elThemeSel.checked = options.themeSongSel;
-    // Lyrics
-    const elLyrics = document.getElementById("lyrics");
-    elLyrics.checked = options.lyrics;
-    const elLyricsSel = document.getElementById("lyricsSel");
-    elLyricsSel.checked = options.lyricsSel;
-    elLyricsSel.disabled = !options.lyrics;  // Disable the lyricsSel checkbox if lyrics is not checked
-    // Posters
-    const elPoster = document.getElementById("poster");
-    elPoster.checked = options.poster;
-    const elPosterSel = document.getElementById("posterSel");
-    elPosterSel.checked = options.posterSel;
-    elPosterSel.disabled = !options.poster;  // Disable the posterSel checkbox if poster is not checked
-    const elsnapshotSel = document.getElementById("snapshotSel");
-    elsnapshotSel.checked = options.snapshotSel;
-    elsnapshotSel.disabled = !options.poster;  // Disable the posterSel checkbox if poster is not checked
-    // Extras
-    const elExtras = document.getElementById("extras");
-    elExtras.checked = options.extras;
-    const elExtrasSel = document.getElementById("extrasSel");
-    elExtrasSel.checked = options.extrasSel;
-    elExtrasSel.disabled = !options.extras;  // Disable the extrasSel checkbox if extras is not checked
-    // Tracks
-    const elTracks = document.getElementById("tracks");
-    elTracks.checked = options.tracks;
-    const elTracksSel = document.getElementById("tracksSel");
-    elTracksSel.checked = options.tracksSel;
-    elTracksSel.disabled = !options.tracks;  // Disable the extrasSel checkbox if extras is not checked
-
+    enableDisable();
 }

@@ -11,60 +11,69 @@
     <body>
         <h1>Option page for xml4Plex</h1>
         <h2>Movies & Episodes</h2>
-        <div class="resolutions">
-            <div class="resolution">
-                <label for="resolution">Choose a resolution to autoselect if present (Preferred):</label>
-                <select name="resolution" id="resolution">
-                    <option value="sd">sd</option>
-                    <option value="480">480p</option>
-                    <option value="720">720p</option>
-                    <option value="1080">1080p</option>
-                    <option value="4k">4K</option>
-                </select>
-                <br>
-                <label for="resolutionMax">Choose the maximum resolution to select if preferred is not available:</label>
-                <select name="resolutionMax" id="resolutionMax">
-                    <option value="sd">sd</option>
-                    <option value="480">480p</option>
-                    <option value="720">720p</option>
-                    <option value="1080">1080p</option>
-                    <option value="4k">4K</option>
-                </select>
-                <br>
-                <label for="resolutionMin">Choose the minimum resolution to select if preferred nor maximum is not available:</label>
-                <select name="resolutionMin" id="resolutionMin">
-                    <option value="sd">sd</option>
-                    <option value="480">480p</option>
-                    <option value="720">720p</option>
-                    <option value="1080">1080p</option>
-                    <option value="4k">4K</option>
-                </select>
+        <div class="medias" id = "medias">
+            <input
+                type="checkbox"
+                id="media"
+                name="media"
+            />
+            <label for="media">Include movies and episodes</label>
+            <br>
+            <br>
+            <div class="resolutions" id="resolutions">
+                <div class="resolution">
+                    <label for="resolution">Choose a resolution to autoselect if present (Preferred):</label>
+                    <select name="resolution" id="resolution">
+                        <option value="sd">sd</option>
+                        <option value="480">480p</option>
+                        <option value="720">720p</option>
+                        <option value="1080">1080p</option>
+                        <option value="4k">4K</option>
+                    </select>
+                    <br>
+                    <label for="resolutionMax">Choose the maximum resolution to select if preferred is not available:</label>
+                    <select name="resolutionMax" id="resolutionMax">
+                        <option value="sd">sd</option>
+                        <option value="480">480p</option>
+                        <option value="720">720p</option>
+                        <option value="1080">1080p</option>
+                        <option value="4k">4K</option>
+                    </select>
+                    <br>
+                    <label for="resolutionMin">Choose the minimum resolution to select if preferred nor maximum is not available:</label>
+                    <select name="resolutionMin" id="resolutionMin">
+                        <option value="sd">sd</option>
+                        <option value="480">480p</option>
+                        <option value="720">720p</option>
+                        <option value="1080">1080p</option>
+                        <option value="4k">4K</option>
+                    </select>
+                </div>
             </div>
         </div>
         <h2>Subtitles</h2>
         <div class="subs">
             <input
                 type="checkbox"
-                id="subSelect"
-                name="subSelect"
+                id="subSel"
+                name="subSel"
             />
-            <label for="subSelect">Include subtitles</label>
+            <label for="subSel">Include subtitles</label>
             <br>
             <br>
-            <div class="subSelector" id="subSelector"
+            <div class="divSubs" id="divSubs"
                 <p>Select the subtitle languages that always will be added to the download queue if present as external subtitles</p>
                 <select id="subsSelected" name="subsSelected" multiple></select>
             </div>
         </div>
         <h2>Theme song</h2>
-        <div class="theme">
-            <input
-                type="checkbox"
-                id="themeSong"
-                name="themeSong"
-            />
-            <label for="themeSong">Include theme song (shows)</label>
-            <br>
+        <input
+            type="checkbox"
+            id="themeSong"
+            name="themeSong"
+        />
+        <label for="themeSong">Include theme song (shows)</label>
+        <div class="divThemeSong" id="divThemeSong">
             <input
                 type="checkbox"
                 id="themeSongSel"
@@ -81,12 +90,14 @@
             />
             <label for="tracks">Include tracks for Audio</label>
             <br>
-            <input
-                type="checkbox"
-                id="tracksSel"
-                name="tracksSel"
-            />
-            <label for="tracksSel">Autoselect tracks</label>
+            <div class="divTracks" id="divTracks">
+                <input
+                    type="checkbox"
+                    id="tracksSel"
+                    name="tracksSel"
+                />
+                <label for="tracksSel">Autoselect tracks</label>
+            </div>
             <br>
             <br>
             <input
@@ -96,22 +107,24 @@
             />
             <label for="lyrics">Include lyrics for Audio tracks if present</label>
             <br>
-            <input
-                type="checkbox"
-                id="lyricsSel"
-                name="lyricsSel"
-            />
-            <label for="lyricsSel">Autoselect lyrics for Audio</label>
+            <div class="divLyrics" id = "divLyrics">
+                <input
+                    type="checkbox"
+                    id="lyricsSel"
+                    name="lyricsSel"
+                />
+                <label for="lyricsSel">Autoselect lyrics for Audio</label>
+            </div>
         </div>
         <h2>Posters</h2>
-        <div class="posters">
-            <input
-                type="checkbox"
-                id="poster"
-                name="poster"
-            />
-            <label for="poster">Include posters if present</label>
-            <br>
+        <input
+            type="checkbox"
+            id="poster"
+            name="poster"
+        />
+        <label for="poster">Include posters if present</label>
+        <br>
+        <div class="divPosters" id="divPosters">
             <input
                 type="checkbox"
                 id="posterSel"
@@ -127,14 +140,14 @@
             <label for="snapshotSel">Ignore Snapshot posters (episodes)</label>
         </div>
         <h2>Extras</h2>
-        <div class="extras">
-            <input
-                type="checkbox"
-                id="extras"
-                name="extras"
-            />
-            <label for="extras">Include extras if present</label>
-            <br>
+        <input
+            type="checkbox"
+            id="extras"
+            name="extras"
+        />
+        <label for="extras">Include extras if present</label>
+        <br>
+        <div class="divExtras", id="divExtras">
             <input
                 type="checkbox"
                 id="extrasSel"

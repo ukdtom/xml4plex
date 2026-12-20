@@ -11,4 +11,6 @@ You can find info about the different versions here:
 - Added filesize info to the Queue window, when watching an Episode of a Movie item
 - Allow option to ignore subtitles if we do not want them (#36)
 - Warn user if options has changed (#37)
+- Allow option to ignore movies or episodes if we do not want them (#38)
+- Refactored option page
 ### Fixes:

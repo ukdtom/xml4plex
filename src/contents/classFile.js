@@ -169,9 +169,6 @@ class fileItem {
             case 'movie':
             case 'episode':
                 result = await this.#getLeaf( {response: response, type: type, libPath: libPath, srvID: srvID } );
-                //result = await this.#getLeafItems( {response: response, type: type, libPath: libPath, srvID: srvID } );
-                //console.log("Ged 10-5 Old", await this.#getLeafItems( {response: response, type: type, libPath: libPath, srvID: srvID } ))
-                console.log("Ged 10-7 New", result)
                 break;
             case 'show':
                 result = await this.#getShow( {response: response, libPath: libPath, srvAddress: srvAddress, srvID: srvID } );
@@ -211,7 +208,9 @@ class fileItem {
                             item = this.#setProperties( {item: item, obj: part} );
                             item = await this.#itemCorrect( {item: item, srvID: srvID, libPath: libPath });
                             if (item.accessible) {
-                                result.push(item);  // Just pushed an episode, a track or a movie
+                                if (options.media) {
+                                    result.push(item);  // Just pushed an episode, a track or a movie
+                                }
                                 if (part.hasOwnProperty('Stream')) {    // Look for subs or lyrics
                                     for (let idxStream=0; idxStream < part.Stream.length; idxStream++) {
                                         const stream = part.Stream[idxStream];
@@ -240,13 +239,11 @@ class fileItem {
                     }
                 }
             }
-            console.log("Ged 13-9 item", item)
         }
         return result;
     }
 
     async #addPoster( {posters, itemSrc} ) {
-        console.log("Ged 9-3 addPoster posters, itemSrc", posters, itemSrc)
         let result = [];
         const options = await this.#getOptions();
         for (let idxPoster=0; idxPoster < posters.length; idxPoster++) {
@@ -265,9 +262,7 @@ class fileItem {
                             item.key = poster.url;
                             item.type = 'poster';
                             item = await this.#itemCorrect( {item: item} );
-                            console.log("Ged 9-5 poster item", item)
                             result.push(item);
-
                         }
                     }
                     break;
@@ -278,7 +273,6 @@ class fileItem {
                     item.file = `${await this.#getRootFolder(itemSrc.file)}/${item.subType}.jpg`;
                     item.type = 'poster';
                     item = await this.#itemCorrect( {item: item} );
-                    console.log("Ged 9-5 poster item", item)
                     result.push(item);
             }
         }
@@ -336,12 +330,12 @@ class fileItem {
     }
 
     async #getOptions() {   // Return the options and store in cache as well
-    if (options) {
-        return options;
-    } else {
-        options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });
-        return options;
-    }
+        if (options) {
+            return options;
+        } else {
+            options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });
+            return options;
+        }
     }
 
     async #getArtist( { response, libPath, srvAddress, srvID } ) {  // Get an artist
