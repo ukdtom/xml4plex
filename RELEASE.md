@@ -14,3 +14,5 @@ You can find info about the different versions here:
 - Allow option to ignore movies or episodes if we do not want them (#38)
 - Refactored option page
 ### Fixes:
+
+[Back](#release-note)
