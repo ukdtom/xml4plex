@@ -288,10 +288,11 @@ async function fetchMediaInfo(srvAddress, key) {   // Fetch media for modal sele
     // Avoid getting too much info from the PMS
     const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,ratingKey,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,titleSort,contentRating,audienceRating,thumb,grandparentThumb,art,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,videoCodec,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1&includeChildren=1';
     const addParams = new params();
-    const newUrl = `${srvAddress}/library/metadata/${key}?checkFiles=1&${addParams.getParams()}`;
+    const newUrl = `${srvAddress}/library/metadata/${key}?${addParams.getParams()}`;
     const url = `${srvAddress}/library/metadata/${key}?checkFiles=1&${additionalParam}`;
     const srvID = getIDFromURL(document.URL);
     // Start by getting the media info
+    console.log("Ged 18-3 newUrl", newUrl)
     const response = await fetchUrl(newUrl, srvID);
     const type = response.MediaContainer.Metadata[0].type;
    const libPath = await getSectionPath(srvAddress, response['MediaContainer']["librarySectionID"], srvID);
