@@ -5,7 +5,10 @@
 "use strict";
 
 
-
+/* This class returns a parameter list for url
+* calls towards PMS, so we only get the bare
+* minimum we need
+* */
 class params {
     constructor() {
         this.params = null;
@@ -192,19 +195,19 @@ class fileItem {
                 break;
         }
         result = this.#makeArrayUnique(result);
+        console.log("Ged 1 final result", result)
         return result;
     }
 
 //#region internal functions
 
     async #getThemeSong( { themeUrl, itemSrc } ) { // Get the theme song for a show
-        console.log("Ged 43 getThemeSong themeUrl, itemSrc", themeUrl, itemSrc)
         let result = [];
         const item = new fileItem();
         item.srvID = itemSrc.srvID;
         item.key = themeUrl;
         item.type = 'theme';
-        item.title = `${itemSrc.title} - (Theme Song)`;
+        item.title = `${itemSrc.title} Show (Theme Song)`;
         item.displayTitle = item.title;
         item.fileName = `${itemSrc.filePath}/theme.mp3`;
         item.id = `${prefix}${await this.#hashString(item.fileName)}`;
@@ -219,6 +222,9 @@ class fileItem {
         const addParams = new params();
         for (let idx=0; idx < response.MediaContainer.Metadata.length; idx++) {
             const metadata = response.MediaContainer.Metadata[idx];
+            console.log("Ged 11-3-3 metadata", metadata)
+            const parentKeys = [];
+            parentKeys.push(metadata.parentKey);
             seasonItem = this.#setProperties( {item: seasonItem, obj: metadata} );
             const urlChildren = `${srvAddress}${seasonItem.key}?${addParams.getParams()}`;
             const children = await fetchUrl(urlChildren, srvID);
@@ -229,19 +235,11 @@ class fileItem {
                 const child = await fetchUrl( urlChild, srvID);
                 result = result.concat( await this.#getLeaf( { response: child, type: 'episode', libPath: libPath, srvID: srvID } ));
             }
-            // Now for season posters, but first we need to get the show posters, to avoid adding posters that are inherrited
-            const urlShow = `${srvAddress}${metadata.parentKey}?${addParams.getParams()}`;
-            const show = await fetchUrl(urlShow, srvID);
-            const ignore = [];
-            for (let idxShow= 0; idxShow < show.MediaContainer.Metadata.length; idxShow++) {
-                const imgShow = show.MediaContainer.Metadata[idxShow].Image;
-                for (let idxImg=0; idxImg < imgShow.length; idxImg++) {
-                    ignore.push(imgShow[idxImg].url)
-                }
-            }
             seasonItem.srvID = srvID;
-            result = result.concat( await this.#addPoster( {posters: metadata.Image, itemSrc: seasonItem, ignore: ignore} ));
+            console.log("Ged 11-5 seasonItem", seasonItem)
+            result = result.concat( await this.#addPoster( {posters: metadata.Image, itemSrc: seasonItem, parentKeys: parentKeys } ));
         }
+        console.log("Ged 11-21 result", result)
         console.log("Ged 11-22 ********** REMEMBER SEASON EXTRAS! **************")
         return result;
     }
@@ -258,13 +256,25 @@ class fileItem {
             showItem.filePath = await this.#getItemPath( {file: metadata.Location[0].path, libPath: libPath} );
             showItem.srvID = srvID;
             console.log("Ged 3-3 showItem", showItem)
-            console.log("Ged 3-4 metadata", metadata)
+            // Now the children as in seasons
+            if (metadata.hasOwnProperty('Children')) {
+                if (metadata.Children.hasOwnProperty('Metadata')) {
+                    let addParams = new params();
+                    addParams = addParams.getParams();
+                    for (let idxChildren=0; idxChildren < metadata.Children.Metadata.length; idxChildren++) {
+                        const objChild = metadata.Children.Metadata[idxChildren];
+                        const urlChild = `${srvAddress}/library/metadata/${objChild.ratingKey}?${addParams}`;
+                        const child = await fetchUrl(urlChild, srvID);
+                        result = result.concat( await this.#getSeason2( { response: child, libPath: libPath, srvAddress: srvAddress, srvID: srvID} ));
+                    }
+                }
+            }
             result = result.concat( await this.#addPoster( {posters: metadata.Image, itemSrc: showItem, level: 'show'} ));
         }
         console.log("Ged 3-22 ********** REMEMBER SHOW EXTRAS! **************")
+        console.log("Ged 3-4 options, metadata", options, metadata)
         if (metadata.hasOwnProperty('theme') && options.themeSong) {    // We need the theme song as well
-            result = result.concat( await this.#getThemeSong( { themeUrl: metadata.theme, itemSrc: showItem} ))
-
+            result = result.concat( await this.#getThemeSong( { themeUrl: metadata.theme, itemSrc: showItem} ));
         }
         return result;
     }
@@ -338,70 +348,104 @@ class fileItem {
     /* Posters parameters:
     * posters: the image array from a leaf object
     * itemSrc: the item of the leaf object
-    * Return: an array of poster items
+    * Return: an array of poster items, if selected in the options
     */
-    async #addPoster( {posters, itemSrc, ignore=null} ) {
-        console.log("Ged 7-3 addPoster posters, itemSrc, ignore", posters, itemSrc, ignore)
+    async #addPoster( {posters, itemSrc, parentKeys=null} ) {
+        console.log("Ged 7-3 addPoster posters, itemSrc,  parentKeys", posters, itemSrc, parentKeys)
         let result = [];
         const options = await this.#getOptions();
+        if (!options.poster) {
+            return result;
+        }
+        
         for (let idxPoster=0; idxPoster < posters.length; idxPoster++) {
+            if (!this.#posterValid( { poster: poster, parentKeys} )) {
+                continue;
+            }
             const poster = posters[idxPoster];
             if (poster.type === 'coverPoster') {
                 poster.type = 'cover';
             }
+            console.log("Ged 7-4 options.snapshotSel, poster.type, itemSrc.type", options.snapshotSel, poster.type, itemSrc.type)
+            if (options.snapshotSel && poster.type === 'snapshot' && itemSrc.type === 'episode') {  // Skip is it's a snapshot, and we don't want that
+                console.log("Ged 7-4-3 **** skipping ****")
+                continue;
+            } else {
+                if (poster.type != 'snapshot' && itemSrc.type === 'episode') {
+                    console.log("Ged 7-4-3-3 **** skipping else ****")
+                continue;
+                }
+
+            }
             let item = new fileItem;
+            item = JSON.parse(JSON.stringify(itemSrc)); // Clone the episode object
+            item.type = 'poster';
+            item.subType = poster.type.toString().toLowerCase();
+            item.srvID = itemSrc.srvID;
+            item.key = poster.url;
+
             switch (itemSrc.type) {
                 case 'episode':
-                    if (!options.snapshotSel) {
-                        if (poster.type === 'snapshot') {   // Only type allowed for an episode
-                            //let item = new fileItem;
-                            item = JSON.parse(JSON.stringify(itemSrc)); // Clone the episode object
-                            item.subType = poster.type;
+                    //if (!options.snapshotSel) {
+                        //if (poster.type === 'snapshot') {   // Only type allowed for an episode
+                            //item.subType = poster.type;
                             item.file = `${await this.#getFileNameWithoutExt(itemSrc.file)}.jpg`;
-                            item.key = poster.url;
-                            item.type = 'poster';
+                            //item.key = poster.url;
                             item = await this.#itemCorrect( {item: item, level: 'episode'} );
-                            result.push(item);
-                        }
-                    }
+                            //result.push(item);
+                        //}
+                    //}
                     break;
                 case 'movie':
-                    //let item = new fileItem;
-                    item = JSON.parse(JSON.stringify(itemSrc)); // Clone the episode object
-                    item.subType = poster.type.toString().toLowerCase();
                     item.file = `${await this.#getRootFolder(itemSrc.file)}/${item.subType}.jpg`;
-                    item.type = 'poster';
                     item = await this.#itemCorrect( {item: item, level: 'movie'} );
-                    result.push(item);
+                    //result.push(item);
                     break;
                 case 'season':
-                    if (!ignore.includes(poster.url)){
-                        //let item = new fileItem;
-                        item = JSON.parse(JSON.stringify(itemSrc)); // Clone the episode object
-                        item.subType = poster.type.toString().toLowerCase();
+                    if (!parentKeys.includes(poster.url.slice(0, this.#getnthIndex(poster.url, '/', 4)))) {
                         item.file = `${itemSrc.filePath}/${item.subType}.jpg`;
-                        item.srvID = itemSrc.srvID;
-                        item.type = 'poster';
-                        item.key = poster.url;
-                        item = await this.#itemCorrect( {item: item, level: 'season'} );
-                        result.push(item);
+                        //item.key = poster.url;
+                        item.displayTitle = `${item.parentTitle} ${item.title} (${this.#capitalizeFirstLetter(item.type)}) ${this.#capitalizeFirstLetter(item.subType)}`;
+                        console.log("Ged 14-3 season item", item)
+                        //item = await this.#itemCorrect( {item: item, level: 'season'} );
+                        //result.push(item);
                     }
                     break;
                 case 'show':
-                    //let item = new fileItem;
-                    item = JSON.parse(JSON.stringify(itemSrc)); // Clone the episode object
-                    item.subType = poster.type.toString().toLowerCase();
                     item.file = `${itemSrc.filePath}/${item.subType}.jpg`;
-                    item.srvID = itemSrc.srvID;
-                    item.type = 'poster';
-                    item.key = poster.url;
-                    console.log("Ged 2 item", JSON.parse(JSON.stringify(item)))
-                    item = await this.#itemCorrect( {item: item, level: 'show'} );
-                    result.push(item);
+                    //item.key = poster.url;
+                    
+                    //item = await this.#itemCorrect( {item: item, level: 'show'} );
+                    //result.push(item);
                     break;
             }
+            item.id = `${prefix}${await this.#hashString(item.file)}`;
+            result.push(item);
         }
+        
+        console.log("Ged 7-7 result", result)
         return result;
+    }
+
+    // returns true or false regarding if a poster should be added
+    #posterValid( {poster, parentKeys = null}) {
+        console.log("Ged 99 parentKeys", parentKeys)
+        if (!parentKeys) {  // If we do not have any parentKeys, consider it a valid poster
+            return true;
+        }
+        console.log("Ged 99-3 poster", poster)
+        const posterStart = poster.url.slice(0, this.#getnthIndex(poster.url, '/', 4));
+        console.log("Ged 99-5 posterStart".posterStart)
+        return (parentKeys.includes(posterStart)) ? false: true;
+    }
+
+    #getnthIndex(str, pat, n){
+        var L= str.length, i= -1;
+        while(n-- && i++<L){
+            i= str.indexOf(pat, i);
+            if (i < 0) break;
+        }
+        return i;
     }
 
     #capitalizeFirstLetter(val) {

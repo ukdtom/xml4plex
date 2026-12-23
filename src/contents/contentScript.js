@@ -60,6 +60,7 @@ async function main(){
 
 async function checkForOptions() {    // Alert user if option page has changed
     const options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });   // Get options
+    console.log("Ged options version, versionOptions", options.version, versionOptions)
     if (versionOptions > options.version) { // Alert user that option page has been updated
         alert('New options detected for xml4Plex\nPlease visit the option page to set those if needed');
         options.version = versionOptions;

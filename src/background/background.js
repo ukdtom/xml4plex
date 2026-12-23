@@ -141,7 +141,7 @@ async function jsonPageReady() {  // send info to the showJSON tab
     await browser.tabs.sendMessage(
         messageJSON.tabID,
         messageJSON
-    )
+    ).catch(() => {});
     messageJSON = null;
 }
 
@@ -160,7 +160,7 @@ async function getMedia(prefs){
     if (prefs["tab"]["url"].indexOf("key=%2Flibrary%2Fmetadata%2F") > 0){    //Only react when watching a media
         if (servers.includes(getIDFromURL(prefs["changeInfo"]["url"]))){    //Only react if this is a shared server
             const message = {"event": "gotMedia", "url": prefs["changeInfo"]["url"]};
-            browser.tabs.sendMessage(prefs["tabId"], message);
+            browser.tabs.sendMessage(prefs["tabId"], message).catch(() => {});
         }
     }
 }
