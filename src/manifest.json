@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
   "name": "XML4Plex",
-  "version": "0.0.27",
+  "version": "0.0.28",
   "description": "Show XML for a shared Plex Media Server",
   "content_scripts": [
     {
       "matches": ["https://app.plex.tv/desktop/*"],
-      "js": ["contents/spinner.js", "screens/json/json.js", "screens/json/jsonpage.js", "contents/classFile.js", "contents/contentScript.js"],
+      "js": ["shared/utils.js", "contents/spinner.js", "contents/classFile.js", "contents/contentScript.js"],
       "css": ["contents/contentScript.css"]
     }
   ],
@@ -36,5 +36,7 @@
   "background": {
     "service_worker": "background/background.js",
     "type": "module"
-  }
+  },
+  "homepage_url": "https://github.com/ukdtom/xml4plex",
+  "update_url": "https://github.com/ukdtom/xml4plex/releases/latest"
 }

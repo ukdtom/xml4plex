@@ -4,12 +4,12 @@
 "use strict";
 
 addEventListener("DOMContentLoaded", (event) => {   // Fires when the DOM is ready
-    browser.runtime.sendMessage({event: 'jsonPageReady'});
+  browser.runtime.sendMessage({event: 'jsonPageReady'});
 });
+
 
 // Requests allowed
 const validRequestsJSON = ['updateJSONPage'];
-const returnVal = [];   //Requests where we want to return something from
 
 browser.runtime.onMessage.addListener((request, sender) => {
   if (sender.id === browser.runtime.id && validRequestsJSON.includes(request.event)){  // Only accept if it came from us and is a valid request

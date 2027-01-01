@@ -1,5 +1,5 @@
 "use strict";
-import {encryptValue, decryptValue} from '../shared/crypto.js';
+import {encryptValue} from '../shared/crypto.js';
 import { queue4 } from './queue4.js';
 
 // Init the queue
@@ -9,7 +9,6 @@ queue45.updateFromStorage();
 // Global vars
 var servers = [];
 var serversInfo = [];
-const manifest = browser.runtime.getManifest();  // Get the manifest.json for this extention
 let messageJSON = null; // Plaseholder for showJSON info
 
 //#region Event Listners and handlers
@@ -141,7 +140,7 @@ async function jsonPageReady() {  // send info to the showJSON tab
     await browser.tabs.sendMessage(
         messageJSON.tabID,
         messageJSON
-    )
+    ).catch(() => {});
     messageJSON = null;
 }
 
@@ -160,7 +159,7 @@ async function getMedia(prefs){
     if (prefs["tab"]["url"].indexOf("key=%2Flibrary%2Fmetadata%2F") > 0){    //Only react when watching a media
         if (servers.includes(getIDFromURL(prefs["changeInfo"]["url"]))){    //Only react if this is a shared server
             const message = {"event": "gotMedia", "url": prefs["changeInfo"]["url"]};
-            browser.tabs.sendMessage(prefs["tabId"], message);
+            browser.tabs.sendMessage(prefs["tabId"], message).catch(() => {});
         }
     }
 }

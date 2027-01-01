@@ -12,42 +12,52 @@
         <h1>Option page for xml4Plex</h1>
         <h2>Movies & Episodes</h2>
         <div class="medias" id = "medias">
-            <input
-                type="checkbox"
-                id="media"
-                name="media"
-            />
-            <label for="media">Include movies and episodes</label>
-            <br>
+            <div title="When selected, movies and episodes will show in the selector dialog for downloads">
+                <input
+                    type="checkbox"
+                    id="media"
+                    name="media"
+                />
+                <label for="media">Include movies and episodes</label>
+            </div>
             <br>
             <div class="resolutions" id="resolutions">
                 <div class="resolution">
-                    <label for="resolution">Choose a resolution to autoselect if present (Preferred):</label>
-                    <select name="resolution" id="resolution">
-                        <option value="sd">sd</option>
-                        <option value="480">480p</option>
-                        <option value="720">720p</option>
-                        <option value="1080">1080p</option>
-                        <option value="4k">4K</option>
-                    </select>
+                    <div title="This is the preferred resolution for a movie or episode and will be auto-selected in the selector dialog">
+                        <label for="resolution">Choose a resolution to autoselect if present (Preferred):</label>
+                        <select name="resolution" id="resolution">
+                            <option value="disabled">disabled</option>
+                            <option value="sd">sd</option>
+                            <option value="480">480p</option>
+                            <option value="720">720p</option>
+                            <option value="1080">1080p</option>
+                            <option value="4k">4K</option>
+                        </select>
+                    </div>
                     <br>
-                    <label for="resolutionMax">Choose the maximum resolution to select if preferred is not available:</label>
-                    <select name="resolutionMax" id="resolutionMax">
-                        <option value="sd">sd</option>
-                        <option value="480">480p</option>
-                        <option value="720">720p</option>
-                        <option value="1080">1080p</option>
-                        <option value="4k">4K</option>
-                    </select>
+                    <div title="If the preferred resolution is not avail, then auto-select this as the highest resolution">
+                        <label for="resolutionMax">Choose the maximum resolution to select if preferred is not available:</label>
+                        <select name="resolutionMax" id="resolutionMax">
+                            <option value="disabled">disabled</option>
+                            <option value="sd">sd</option>
+                            <option value="480">480p</option>
+                            <option value="720">720p</option>
+                            <option value="1080">1080p</option>
+                            <option value="4k">4K</option>
+                        </select>
+                    </div>
                     <br>
-                    <label for="resolutionMin">Choose the minimum resolution to select if preferred nor maximum is not available:</label>
-                    <select name="resolutionMin" id="resolutionMin">
-                        <option value="sd">sd</option>
-                        <option value="480">480p</option>
-                        <option value="720">720p</option>
-                        <option value="1080">1080p</option>
-                        <option value="4k">4K</option>
-                    </select>
+                    <div title="If neiter of above was possible, then this is the lowest resolution we will auto-select">
+                        <label for="resolutionMin">Choose the minimum resolution to select if preferred nor maximum is not available:</label>
+                        <select name="resolutionMin" id="resolutionMin">
+                            <option value="disabled">disabled</option>
+                            <option value="sd">sd</option>
+                            <option value="480">480p</option>
+                            <option value="720">720p</option>
+                            <option value="1080">1080p</option>
+                            <option value="4k">4K</option>
+                        </select>
+                    </div>
                 </div>
             </div>
         </div>
@@ -62,7 +72,7 @@
             <br>
             <br>
             <div class="divSubs" id="divSubs"
-                <p>Select the subtitle languages that always will be added to the download queue if present as external subtitles</p>
+                <p>Select the subtitle languages that always will be auto-selected if present as external subtitles</p>
                 <select id="subsSelected" name="subsSelected" multiple></select>
             </div>
         </div>

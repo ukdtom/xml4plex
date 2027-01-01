@@ -2,46 +2,7 @@
 
 //(async () => {await browser.storage.local.clear()})();  // Clear all storage
 
-const versionOptions = 1;   // We must increment this every time we change the options page
-const validTypes = ["movie", "episode"];
-var user = {};      // Plex user
-var header = {};
-var mediaType;
-var SharedServers = {}; // Shared servers
-var pageType;
-const manifest = browser.runtime.getManifest();  // Get the manifest info
-let elTitle, mediaName, mediaDir = null;
-
-
-//#region Event Listners and handlers
-
-// Requests allowed
-const validRequests = ['gotMedia'];
-// Message listner
-browser.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (sender.id === browser.runtime.id && validRequests.includes(request.event)){  // Only accept if it came from us and is a valid request
-        handleListener(request).then(sendResponse);
-        return true; // return true to indicate you want to send a response asynchronously
-    } else {
-        console.error("Ged 3-3 unauthorized request", request.event)
-    }
-});
-
-// Handle events
-async function handleListener(request){
-    let result = null;
-    const { event, prefs } = request;
-    switch (event) {
-        case 'gotMedia':
-            gotMedia(request);
-            break;
-        default:
-            break;
-    }
-    return result;
-}
-
-//#endregion
+const versionOptions = 1;   // ***********************  We must increment this every time we change the options page ************************
 
 main();
 
@@ -50,47 +11,12 @@ async function main(){
     if (!user.hasOwnProperty("id")){    //Need to get user info from the cookie
         user = await getPlexCookie("https://app.plex.tv", "plex_tv_auth");
     }
-    header = await setHeader();    //Set the web requests header
     getSharedServers();
     checkForUpdate();   // Check for updates on GitHub
     checkForOptions();
 }
 
 //#region Internal functions
-
-async function checkForOptions() {    // Alert user if option page has changed
-    const options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });   // Get options
-    if (versionOptions > options.version) { // Alert user that option page has been updated
-        alert('New options detected for xml4Plex\nPlease visit the option page to set those if needed');
-        options.version = versionOptions;
-        await browser.storage.local.set({'options': options});
-    }
-}
-
-// Returns a server machine ID from an url
-function getIDFromURL(url){
-    return url.substring(getPosition(url, "/", 6)+1,getPosition(url, "/", 7))
-}
-
-// Returns a media key from the current url
-function getKeyFromUrl(){
-    let key = document.URL.slice(document.URL.indexOf("metadata%2F") + 11);
-    if (key.indexOf("&") > -1){
-        return key.slice(0, key.indexOf("&"));
-    } else {
-        return key;
-    }
-}
-
-// Returns index of n'th orcurrence of a substring in a string
-function getPosition(string, subString, index) {
-  return string.split(subString, index).join(subString).length;
-}
-
-// A delay function
-const delay = millis => new Promise((resolve, reject) => {
-  setTimeout(_ => resolve(), millis)
-});
 
 //gotMedia event triggered
 async function gotMedia(request){
@@ -101,7 +27,7 @@ async function gotMedia(request){
             if (el) {
                 break;
             } else {
-                await delay(100) // Wait for a short period before checking again
+                await delay(50) // Wait for a short period before checking again
             }
         }
         // Now we have the title element, inject the XML and download icons
@@ -161,7 +87,7 @@ async function clickJSONIcon(){   // Function to handle the click event on the J
 async function getXMLImg() {   // Function to create and return the XML image element
     const srvID = getIDFromURL(document.URL);
     const key = getKeyFromUrl(document.URL);
-    const urlXML = `${SharedServers[srvID]["address"]}/library/metadata/${key}?checkFiles=1&includeAllConcerts=1&includeBandwidths=1&includeChapters=1&includeChildren=1&includeConcerts=1&includeExtras=1&includeFields=1&includeGeolocation=1&includeLoudnessRamps=1&includeMarkers=1&includeOnDeck=1&includePopularLeaves=1&includePreferences=1&includeRelated=1&includeRelatedCount=1&includeReviews=1&includeStations=1&X-Plex-Token=${SharedServers[srvID]["accessToken"]}`;
+    const urlXML = `${SharedServers[srvID]["address"]}/library/metadata/${key}?${xmlJSONParams}&X-Plex-Token=${SharedServers[srvID]["accessToken"]}`;
     const aXML = document.createElement("a");
     aXML.href = urlXML;
     aXML.target = "_blank";
@@ -179,189 +105,19 @@ function clickDownIcon(){   // Function to handle the click event on the downloa
     download(SharedServers[srvID]["address"], getKeyFromUrl(document.URL));
 }
 
-// Start fetching shared servers in the backend
-async function getSharedServers(){
-    let myHeader = JSON.parse(JSON.stringify(header));
-    myHeader["X-Plex-Token"] = user["authentication_token"];
-    const prefs = {"header": myHeader};
-    let url = "https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1";
-    // Get the shared servers
-    let result = {};
-    let resources = null;
-    try {
-        await fetch(url, {headers: prefs["header"]}).then( async response => {
-            if (response.ok){
-                resources = await response.json();
-                // Now only add needed info
-                for (var i = 0; i < resources.length; i++){
-                    if (resources[i]["product"] === "Plex Media Server"){
-                        // Fill out the gaps
-                        let value = {};
-                        value["name"] = resources[i]["name"];
-                        value["accessToken"] = resources[i]["accessToken"];
-                        value["connections"] = resources[i]["connections"];
-                        value["machine_identifier"] = resources[i]["clientIdentifier"];
-                        SharedServers[resources[i]["clientIdentifier"]] = value;
-                        getAddressAndInfo(SharedServers[resources[i]["clientIdentifier"]], JSON.parse(JSON.stringify(header)));
-                    }
-                }
-            } else {
-                console.error(`Status ${response.status} happened for url: ${url}`)
-                console.error(`Status TXT ${response.statusText} happened for url: ${url}`)
-                return null;
-            }
-        });
-    } catch (error) {
-        console.error(`Getting url: ${url} failed with error ${JSON.stringify(error)}`);
-        result = null;
-    }
-    setGlobalVars();
-}
-
-// Get connection address and more info and update the var SharedServers
-async function getAddressAndInfo(srvInfo, myHeader){
-    myHeader["X-Plex-Token"] = srvInfo["accessToken"];
-    for (var i=0; i < srvInfo["connections"].length; i++){
-        if (!srvInfo["connections"][i]["local"] && !srvInfo["connections"][i]["relay"]){
-            try {
-                let url = `${srvInfo["connections"][i]["uri"]}/media/providers`;
-                const response = await fetchWithTimeout(url, {headers: myHeader, timeout: 6000});
-                const data = await response.json();
-                srvInfo["plexPass"] = data["MediaContainer"]["myPlexSubscription"];
-                srvInfo["allowSync"] = data["MediaContainer"]["allowSync"];
-                srvInfo["address"] = srvInfo["connections"][i]["uri"];
-                SharedServers[srvInfo["machine_identifier"]] = srvInfo;
-                delete SharedServers[srvInfo["machine_identifier"]]["connections"];
-                break;
-
-            } catch (error) {
-                // Catches timeout errors if the request takes longer than 6 seconds
-                console.log(error.name === 'AbortError');
-            }
-        }
-    }
-    browser.runtime.sendMessage({ event: 'sharedServers', prefs: SharedServers});
-}
-
-// Fetch with a default timeout with a default of 8000 millisec
-async function fetchWithTimeout(uri, options = {}) {
-    const { timeout = 8000 } = options;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
-
-    const response = await fetch(uri, {
-        ...options,
-        signal: controller.signal
-    });
-    clearTimeout(timer);
-    return response;
-}
-
-function getMediaType(objJSON){ // Returns the media type from a JSON object, or null if not found
-    if (objJSON.hasOwnProperty("MediaContainer")){
-        if (objJSON["MediaContainer"].hasOwnProperty("Metadata")){
-            if (objJSON["MediaContainer"]["Metadata"].length > 0){
-                return objJSON["MediaContainer"]["Metadata"][0]["type"];
-            }
-        }
-    }
-    return null;
-}
-
-function getMediaResolution(objJSON){   // Returns the resolution of the media, or null if not found
-    if (objJSON.hasOwnProperty("MediaContainer")){
-        if (objJSON["MediaContainer"].hasOwnProperty("Metadata")){
-            if (objJSON["MediaContainer"]["Metadata"].length > 0){
-                if (objJSON["MediaContainer"]["Metadata"][0].hasOwnProperty("Media")){
-                    if (objJSON["MediaContainer"]["Metadata"][0]["Media"].length > 0){
-                        return objJSON["MediaContainer"]["Metadata"][0]["Media"][0]["videoResolution"];
-                    }
-                }
-            }
-        }
-    }
-    return null;
-}
-
-async function fetchMediaInfo(srvAddress, key) {   // Fetch media for modal selector
-    showSpinner();  // Show loading spinner
-    // Avoid getting too much info from the PMS
-    const additionalParam = 'excludeElements=Producer,Role,Writer,Rating,Director,Image,Guid,UltraBlurColors,Genre,Country,CommonSenseMedia&excludeFields=viewCount,ratingKey,identifier,mediaTagPrefix,librarySectionUUID,grandparentSlug,mediaTagVersion,librarySectionKey,librarySectionTitle,parentRatingKey,grandparentRatingKey,parentGuid,grandparentGuid,grandparentKey,titleSort,contentRating,audienceRating,thumb,grandparentThumb,art,grandparentArt,lastViewedAt,year,duration,originallyAvailableAt,addedAt,updatedAt,audienceRatingImage,hasVoiceActivity,videoProfile,videoFrameRate,container,videoCodec,audioCodec,audioChannels,aspectRatio,height,width,bitrate,id,size,codec,default,bitDepth,chromaLocation,chromaSubsampling,codedHeight,codedWidth,colorPrimaries,colorRange,colorSpace,colorTrc,frameRate,level,profile,refFrames,canNormalizeLoudness,channels,audioChannelLayout,samplingRate,canAutoSync,slug,studio,primaryExtraKey,contentRatingAge,originalTitle&includeExtras=1&includeChildren=1';
-    const addParams = new params();
-    const newUrl = `${srvAddress}/library/metadata/${key}?checkFiles=1&${addParams.getParams()}`;
-    const url = `${srvAddress}/library/metadata/${key}?checkFiles=1&${additionalParam}`;
-    const srvID = getIDFromURL(document.URL);
-    // Start by getting the media info
-    const response = await fetchUrl(newUrl, srvID);
-    const type = response.MediaContainer.Metadata[0].type;
-   const libPath = await getSectionPath(srvAddress, response['MediaContainer']["librarySectionID"], srvID);
-    let items = new fileItem();
-    //const result = await items.add(jsonResponse, libPath, type, srvAddress, srvID)
-    const result = await items.add(response, libPath, type, srvAddress, srvID)
-    hideSpinner();
-    return result;
-}
-
-async function fetchUrl(url, srvID) {  // Return a json response or null if we have an error
-    let infoHeader = JSON.parse(JSON.stringify(header));
-    if (srvID) {
-        infoHeader["X-Plex-Token"] = SharedServers[srvID]["accessToken"];
-    }
-    let jsonResponse = null;
-    try {
-        await fetch(url, {headers: infoHeader}).then( async response => {
-            if (response.ok){
-                jsonResponse = await response.json();
-            }
-        });
-    } catch(error) {
-        alert(`Download failed: ${error}`);
-    }
-    return jsonResponse
-}
-
-// Returns an array of Library paths defined
-async function getSectionPath(srvAddress, libID, srvID){
-    let result = [];
-    // Start by getting the media info
-    let infoHeader = JSON.parse(JSON.stringify(header));
-    let url = `${srvAddress}/library/sections`;
-    infoHeader["X-Plex-Token"] = SharedServers[srvID]["accessToken"];
-    let jsonResponse;
-    try {
-        await fetch(url, {headers: infoHeader}).then( async response => {
-            if (response.ok){
-                jsonResponse = await response.json();
-            }
-        });
-    } catch(error) {
-        alert(`Download failed: ${error}`);
-    }
-    const directories = jsonResponse["MediaContainer"]["Directory"];
-    for (let i = 0; i < directories.length; i++){
-        if (directories[i]["key"] == libID.toString()){    // Found the correct library
-            for (let x = 0; x < directories[i]["Location"].length; x++){    // add paths to result
-                result.push(directories[i]["Location"][x]["path"]);
-            }
-            break;
-        }
-    }
-    return result;
-}
-
 // Hide modal
 function fileSelectModalClose(){
-    let modal = document.getElementById(`${header["X-Plex-Product"]}-fileSelectModal`);
+    const modal = document.getElementById(`${manifest.name}-fileSelectModal`);
     modal.style.display = "none";
     modal.remove();
 }
 
 // Create a modal file selector for downloads
 async function createFileSelect(files){
-    const options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });   // Get options to autoselct
+    const options = await getOptions();
     // Main div
     let fileSelectModal = document.createElement("div");
-    fileSelectModal.id = `${header["X-Plex-Product"]}-fileSelectModal`;
+    fileSelectModal.id = `${manifest.name}-fileSelectModal`;
     fileSelectModal.classList = "media-info-modal modal modal-lg fade in";
     fileSelectModal.ariaHidden = "false";
     fileSelectModal.style = "display: block; show: true";
@@ -519,87 +275,6 @@ async function download(srvAddress, key){
     let files = await fetchMediaInfo(srvAddress, key);
     if (files.length > 0){    // We got some files
         createFileSelect(files);
-    }
-}
-
-//Send list of shared servers to the backend
-async function setGlobalVars() {
-    const prefs = {"servers": Object.keys(SharedServers)};
-    return new Promise((resolve, reject) => {
-        browser.runtime.sendMessage({ event: 'setGlobalVars', prefs: prefs }, senderResponse => {
-            if (senderResponse){
-                resolve(senderResponse);
-            } else {
-                reject();
-            }
-        });
-    });
-}
-
-// Get User Info, and return a JSON with the info, or null if failed
-async function getPlexCookie(domain, name, callback) {
-    const prefs = {"url": domain, "name": name};
-    return new Promise((resolve, reject) => {
-        browser.runtime.sendMessage({ event: 'getPlexCookie', prefs: prefs }, senderResponse => {
-            if (senderResponse){
-                resolve(senderResponse);
-            } else {
-                reject();
-            }
-        });
-    });
-}
-
-//Set the header used for web requests, but don't set the token
-async function setHeader(){
-    if (!header.hasOwnProperty("Accept")){  // We need to set the header
-        header["Accept"] = "application/json";
-        header["X-Plex-Product"] = manifest["name"];
-        header["X-Plex-Version"] = manifest["version"];
-        try {
-            header["X-Plex-Client-Identifier"] = await getStoredKey("cID");
-        } catch {   // Not found, so we need to set one
-            let cID = `${(user["thumb"]).split("=")[1]}${user["uuid"]}`;
-            await browser.storage.local.set(    // Store the new cID
-                { cID: cID }
-            );
-            header["X-Plex-Client-Identifier"] = cID;
-        }
-    }
-    browser.storage.local.set({header: header})
-    return header;
-}
-
-// Get stored value from synced storage
-const getStoredKey = async (key) => {
-    return new Promise((resolve, reject) => {
-      browser.storage.local.get([key], function (result) {
-        if (result[key] === undefined) {
-            reject(false);
-        } else {
-            resolve(result[key]);
-        }
-      });
-    });
-};
-
-async function checkForUpdate() {   // Check if a newer version is avail on github
-    const urlGithub = 'https://api.github.com/repos/UKDTOM/xml4plex/releases/latest';
-    const gitRepo = 'https://github.com/ukdtom/xml4plex';
-    let gitVer = null
-    await fetch(urlGithub)
-        .then(function(response) { return response.json(); })
-        .then(function(json) {
-            // use the json
-            gitVer = json['tag_name'];
-        });
-    if (gitVer) {
-        const gitNum = Number(gitVer.replace(/\D/g,''));    // Stripped everything besides numbers, and converted into a number
-        const maniNum = Number(manifest.version.replace(/\D/g,''));
-        if (gitNum > maniNum) {
-            const alertMsg = `You are running version v${manifest.version} of "${manifest.name}", \nbut version ${gitVer} is ready for download on: \n${gitRepo}`;
-            alert(alertMsg);
-        }
     }
 }
 

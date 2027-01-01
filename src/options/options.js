@@ -48,6 +48,10 @@ window.addEventListener('DOMContentLoaded', function () {   // Load the options 
 
 enableDisableAndListen();
 
+async function getOptions() {   // Return the options from storage
+    return await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });
+}
+
 /* Create event listners, that looks for changes on elements,
 * and the disable/enable other divs
 * Use the const named listenID_Disable*/
@@ -94,7 +98,7 @@ function setCheckBoxValues( { options: options} ) {
 }
 
 async function saveCheckBoxes() {
-    const options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });   // Get options
+    const options = await getOptions();
     for (let idx=0; idx < listenID_Disable.length; idx++) { // walk the listenID_Disable array
         const entry = listenID_Disable[idx];
         const el = document.getElementById((Object.keys(entry)[0]));
@@ -117,11 +121,11 @@ async function saveOptions() {
     const elResMin = document.getElementById("resolutionMin");
     options.selectResMin = elResMin.value;
     await browser.storage.local.set({'options': options});
-    alert("Options saved!\nPlease reload the page to apply the changes.");
+    alert("Options saved!");
 }
 
 async function loadOptions() {  // Load the options from storage and populate the page
-    let options = await browser.runtime.sendMessage({ event: 'getOptions', prefs: null });
+    const options = await getOptions();
     setCheckBoxValues( { options: options } );
     // Subs
     const arrSelectedSubs = options.selectSubs || [];  // Get the selected subs from storage
