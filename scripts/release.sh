@@ -1,3 +1,4 @@
+# This is not yet active !
 # Release from master into a draft release
 
 # Get current branch

@@ -1,5 +1,5 @@
 "use strict";
-import {encryptValue, decryptValue} from '../shared/crypto.js';
+import {encryptValue} from '../shared/crypto.js';
 import { queue4 } from './queue4.js';
 
 // Init the queue
@@ -9,7 +9,6 @@ queue45.updateFromStorage();
 // Global vars
 var servers = [];
 var serversInfo = [];
-const manifest = browser.runtime.getManifest();  // Get the manifest.json for this extention
 let messageJSON = null; // Plaseholder for showJSON info
 
 //#region Event Listners and handlers
